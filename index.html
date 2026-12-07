@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d12">
+<title>NFC Hub</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b0d12;
+    --card:#151923;
+    --card2:#1b2130;
+    --line:#262d3d;
+    --text:#eef2f8;
+    --muted:#93a0b5;
+    --accent:#6ea8ff;
+    --green:#27c26c;
+    --red:#e5484d;
+    --amber:#ffb020;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:radial-gradient(1200px 800px at 50% -10%, #16203a 0%, var(--bg) 55%) fixed;
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height:1.45;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body.locked{overflow:hidden}
+  .app{max-width:520px;margin:0 auto;padding:26px 18px calc(30px + env(safe-area-inset-bottom))}
+  header{padding:6px 4px 18px}
+  .kicker{color:var(--muted);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;margin:0 0 6px}
+  h1{margin:0;font-size:1.65rem;letter-spacing:-.02em}
+  h2{margin:18px 0 6px;font-size:1.3rem;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.92rem;margin:6px 0 0}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .tile{
+    appearance:none;border:1px solid var(--line);
+    background:linear-gradient(160deg,var(--card2),var(--card));
+    color:var(--text);border-radius:18px;padding:16px 14px;text-align:left;cursor:pointer;
+    display:flex;flex-direction:column;gap:10px;min-height:124px;font:inherit;
+    transition:transform .08s ease,border-color .2s ease;
+  }
+  .tile:active{transform:scale(.97)}
+  .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tile .ico{font-size:1.7rem;line-height:1}
+  .tile .name{font-weight:650;font-size:1rem;line-height:1.2}
+  .tile .hint{color:var(--muted);font-size:.78rem;line-height:1.3;margin-top:auto}
+  .back{background:none;border:0;color:var(--accent);font:inherit;font-size:.95rem;padding:8px 0;margin:0;cursor:pointer}
+  .panel{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .panel.center{text-align:center}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#141a28;color:var(--text);
+    border-radius:13px;padding:13px 16px;font:inherit;font-weight:600;font-size:.95rem;
+    cursor:pointer;text-decoration:none;transition:transform .08s ease,filter .15s ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.block{display:block;width:100%;text-align:center;margin-top:10px}
+  .btn.primary{background:linear-gradient(180deg,#3c7dff,#2f63d8);border-color:#4b86ff;color:#fff}
+  .btn.ghost{background:#141a28;border-color:var(--line);color:var(--text)}
+  .btn.danger{background:#2a1417;border-color:#5a2a30;color:#ff9a9a}
+  .btnRow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .status{min-height:1.2em;color:var(--muted);font-size:.84rem;margin:8px 0 0}
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.045);font-size:.92rem}
+  .row:last-of-type{border-bottom:0}
+  .row .label{color:var(--muted)}
+  .thumb{width:100%;border-radius:12px;margin-top:10px;display:block;background:#000}
+  .timerMode{color:var(--muted);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+  .timer{font-size:4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:6px 0 4px}
+  .note{background:#121826;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:.84rem;line-height:1.5;margin-top:14px}
+  .note strong{color:var(--text)}
+  .note.small{font-size:.8rem;padding:10px 12px}
+  .muted{color:var(--muted)}
+  .overlay{
+    position:fixed;inset:0;z-index:100;
+    background:radial-gradient(900px 600px at 50% 0%, #1c2a4a 0%, #07090e 62%);
+    display:flex;flex-direction:column;justify-content:space-between;text-align:center;
+    padding:calc(56px + env(safe-area-inset-top)) 24px calc(52px + env(safe-area-inset-bottom));
+  }
+  .callAvatar{width:96px;height:96px;border-radius:50%;background:#243049;display:grid;place-items:center;font-size:2.7rem;margin:0 auto 18px}
+  .callAvatar.big{width:84px;height:84px;font-size:2.3rem;margin:0 auto 10px}
+  .caller{font-size:1.75rem;font-weight:700}
+  .callStatus{color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;min-height:1.3em}
+  .callActions{display:flex;gap:48px;justify-content:center;align-items:center;min-height:90px}
+  .callBtn{width:76px;height:76px;border-radius:50%;border:0;font-size:1.6rem;color:#fff;cursor:pointer}
+  .callBtn.accept{background:var(--green)}
+  .callBtn.decline{background:var(--red)}
+  .callBtn.small{width:64px;height:64px;font-size:.78rem;font-weight:600;background:#1c2436;border:1px solid #2c3852}
+  .callBtn.small.on{background:#2d4a7a;border-color:#4b86ff}
+  .footer{color:var(--muted);font-size:.76rem;margin-top:26px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ HOME ============ -->
+  <section class="view" id="view-home">
+    <header>
+      <p class="kicker">NFC Hub</p>
+      <h1>Tap. Choose. Go.</h1>
+      <p class="sub">Everything runs in the browser and stays on this phone.</p>
+    </header>
+    <div class="tiles">
+      <button class="tile" data-view="parking">
+        <span class="ico">🅿️</span>
+        <span class="name">Parking Spot</span>
+        <span class="hint">Save GPS pin + section photo</span>
+      </button>
+      <button class="tile" data-view="study">
+        <span class="ico">📚</span>
+        <span class="name">Study Hub</span>
+        <span class="hint">Doc, Notion, Quizlet</span>
+      </button>
+      <button class="tile" data-view="focus">
+        <span class="ico">🎧</span>
+        <span class="name">Focus Mode</span>
+        <span class="hint">Pomodoro + playlist</span>
+      </button>
+      <button class="tile" data-view="call">
+        <span class="ico">📞</span>
+        <span class="name">Fake Call</span>
+        <span class="hint">Ring out of a conversation</span>
+      </button>
+    </div>
+    <p class="footer">No accounts. No analytics. Data stays in this browser.</p>
+  </section>
+
+  <!-- ============ PARKING ============ -->
+  <section class="view" id="view-parking" hidden>
+    <button class="back" data-back>‹ Menu</button>
+    <h2>🅿️ Parking Spot</h2>
+    <p class="sub">Save your GPS pin and a photo of the section sign. Stored only on this phone.</p>
+    <div class="panel">
+      <button id="savePin" class="btn primary block">📍 Save current spot</button>
+      <p id="parkingStatus" class="status" role="status"></p>
+      <div id="parkingData"></div>
+      <div class="divider"></div>
+      <label class="btn ghost block" for="parkPhoto">📸 Add / replace section photo</label>
+      <input id="parkPhoto" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+  </section>
+
+  <!-- ============ STUDY ============ -->
+  <section class="view" id="view-study" hidden>
+    <button class="back" data-back>‹ Menu</button>
+    <h2>📚 Study Hub</h2>
+    <p class="sub">Edit the <code>STUDY_LINKS</code> list in this file to point at your docs.</p>
+    <div class="panel" id="studyLinks"></div>
+  </section>
+
+  <!-- ============ FOCUS ============ -->
+  <section class="view" id="view-focus" hidden>
+    <button class="back" data-back>‹ Menu</button>
+    <h2>🎧 Focus Mode</h2>
+    <p class="sub">25/5 Pomodoro with a chime. Notifications have to be silenced by the OS.</p>
+    <div class="panel center">
+      <div class="timerMode" id="focusLabel">Focus</div>
+      <div class="timer" id="focusTime">25:00</div>
+      <div class="btnRow">
+        <button id="focusStart" class="btn primary">Start</button>
+        <button id="focusReset" class="btn ghost">Reset</button>
+      </div>
+      <p id="focusMsg" class="status" role="status"></p>
+    </div>
+    <a id="playlistLink" class="btn ghost block" target="_blank" rel="noopener" hidden>▶ Open study playlist</a>
+    <div class="note">
+      <strong>Want Do Not Disturb automated?</strong>
+      A web page can’t toggle it. On iPhone, build a Shortcuts NFC automation with “Set Focus”.
+      On Android, use MacroDroid or Tasker with an NFC trigger.
+    </div>
+  </section>
+
+  <!-- ============ FAKE CALL ============ -->
+  <section class="view" id="view-call" hidden>
+    <button class="back" data-back>‹ Menu</button>
+    <h2>📞 Fake Call</h2>
+    <p class="sub">Full-screen simulated incoming call. Rings and vibrates; caller name is set in the code.</p>
+    <div class="panel center">
+      <div class="callAvatar big">👤</div>
+      <div class="caller" id="callerPreview">Mom</div>
+      <button id="ringNow" class="btn primary block">Ring now</button>
+      <button id="ringLater" class="btn ghost block">Ring in 10s</button>
+      <p class="status" id="callMsg" role="status"></p>
+      <p class="note small">Keep this tab in front. This is a simulation, not the real dialer.</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ INCOMING CALL OVERLAY ============ -->
+<div class="overlay" id="callOverlay" hidden>
+  <div>
+    <div class="callAvatar">👤</div>
+    <div class="caller" id="callerName">Mom</div>
+    <div class="callStatus" id="callStatus">Incoming call</div>
+  </div>
+  <div class="callActions" id="incomingActions">
+    <button class="callBtn decline" id="declineBtn" aria-label="Decline">✕</button>
+    <button class="callBtn accept" id="acceptBtn" aria-label="Accept">✓</button>
+  </div>
+  <div class="callActions" id="connectedActions" hidden>
+    <button class="callBtn small" id="muteBtn">Mute</button>
+    <button class="callBtn small" id="speakerBtn">Speaker</button>
+    <button class="callBtn decline" id="endBtn" aria-label="End call">✕</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ------------------------------------------------------------------
+     CONFIG — edit these three blocks
+     ------------------------------------------------------------------ */
+  const CALLER_NAME = new URLSearchParams(location.search).get('caller') || 'Mom';
+
+  const STUDY_LINKS = [
+    { label: 'Google Doc — Class notes', url: 'https://docs.google.com/document/d/REPLACE_ME' },
+    { label: 'Notion — Semester hub',    url: 'https://www.notion.so/REPLACE_ME' },
+    { label: 'Quizlet — Flashcards',     url: 'https://quizlet.com/REPLACE_ME' }
+  ];
+
+  const PLAYLIST_URL = 'https://open.spotify.com/playlist/REPLACE_ME';
+
+  const FOCUS_MIN = 25;
+  const BREAK_MIN = 5;
+  /* ------------------------------------------------------------------ */
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  /* ---------------- audio ---------------- */
+  let audioCtx = null;
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function chime() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t0 = ctx.currentTime;
+    [0, 0.25, 0.5].forEach((off, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = i === 2 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.2);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0 + off);
+      o.stop(t0 + off + 0.22);
+    });
+  }
+
+  /* ---------------- router ---------------- */
+  const VIEWS = ['home', 'parking', 'study', 'focus', 'call'];
+
+  function showView(name) {
+    if (!VIEWS.includes(name)) name = 'home';
+    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name; });
+    try {
+      if (name === 'home') {
+        history.replaceState(null, '', location.pathname + location.search);
+      } else {
+        history.replaceState(null, '', '#' + name);
+      }
+    } catch (e) { /* file:// preview can block this */ }
+    document.title = 'NFC Hub';
+    window.scrollTo(0, 0);
+    if (name === 'parking') renderParking();
+    if (name === 'study') renderStudy();
+    if (name === 'focus') renderFocus();
+    if (name === 'call') renderCallLabels();
+  }
+
+  $$('.tile').forEach(tile => {
+    tile.addEventListener('click', () => showView(tile.dataset.view));
+  });
+  document.addEventListener('click', e => {
+    const back = e.target.closest('[data-back]');
+    if (back) { e.preventDefault(); showView('home'); }
+  });
+
+  /* ---------------- parking ---------------- */
+  const PARK_KEY = 'nfchub.parking.v1';
+
+  function loadParking() {
+    try { return JSON.parse(localStorage.getItem(PARK_KEY)) || null; } catch (e) { return null; }
+  }
+  function saveParkingData(d) {
+    try { localStorage.setItem(PARK_KEY, JSON.stringify(d)); return true; }
+    catch (e) { return false; }
+  }
+
+  function mapUrl(d) {
+    if (isIOS) {
+      return 'https://maps.apple.com/?ll=' + d.lat + ',' + d.lng + '&q=' + encodeURIComponent('Parked Car');
+    }
+    return 'https://www.google.com/maps/search/?api=1&query=' + d.lat + ',' + d.lng;
+  }
+
+  function renderParking() {
+    const out = $('#parkingData');
+    const d = loadParking();
+    if (!d) {
+      out.innerHTML = '<p class="muted" style="margin:6px 0 0;font-size:.9rem">No spot saved yet.</p>';
+      return;
+    }
+    const hasPin = typeof d.lat === 'number' && typeof d.lng === 'number';
+    const when = d.ts ? new Date(d.ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+    let html = '';
+    if (hasPin) {
+      html += '<div class="row"><span class="label">Saved</span><span>' + when + '</span></div>';
+      html += '<div class="row"><span class="label">Accuracy</span><span>' + (d.acc ? Math.round(d.acc) + ' m' : '—') + '</span></div>';
+      html += '<div class="row"><span class="label">Pin</span><span>' + d.lat.toFixed(6) + ', ' + d.lng.toFixed(6) + '</span></div>';
+      html += '<a class="btn primary block" href="' + mapUrl(d) + '" target="_blank" rel="noopener">Open in Maps</a>';
+    } else {
+      html += '<p class="muted" style="margin:6px 0;font-size:.9rem">No pin saved yet — photo only.</p>';
+    }
+    if (d.photo) {
+      html += '<img class="thumb" src="' + d.photo + '" alt="Parking spot photo">';
+    }
+    html += '<button class="btn danger block" id="clearParking">Clear saved spot</button>';
+    out.innerHTML = html;
+  }
+
+  $('#savePin').addEventListener('click', () => {
+    const status = $('#parkingStatus');
+    if (!navigator.geolocation) {
+      status.textContent = 'This browser does not support geolocation.';
+      return;
+    }
+    status.textContent = 'Getting a GPS fix…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      const d = loadParking() || {};
+      d.lat = pos.coords.latitude;
+      d.lng = pos.coords.longitude;
+      d.acc = pos.coords.accuracy;
+      d.ts = Date.now();
+      if (!saveParkingData(d)) {
+        status.textContent = 'Could not save — storage is unavailable.';
+        return;
+      }
+      renderParking();
+      status.textContent = 'Spot saved.';
+    }, err => {
+      status.textContent = 'Location failed: ' + err.message;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+
+  function compressImage(file, maxSide = 1280, quality = 0.72) {
+    return new Promise(async (resolve, reject) => {
+      let source;
+      try {
+        source = await createImageBitmap(file);
+      } catch (e) {
+        try {
+          source = await new Promise((res, rej) => {
+            const img = new Image();
+            img.onload = () => res(img);
+            img.onerror = rej;
+            img.src = URL.createObjectURL(file);
+          });
+        } catch (e2) { reject(e2); return; }
+      }
+      const w = source.width;
+      const h = source.height;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    });
+  }
+
+  $('#parkPhoto').addEventListener('change', async e => {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    const status = $('#parkingStatus');
+    status.textContent = 'Processing photo…';
+    try {
+      const dataUrl = await compressImage(file);
+      const d = loadParking() || {};
+      d.photo = dataUrl;
+      d.photoTs = Date.now();
+      if (!saveParkingData(d)) {
+        status.textContent = 'Photo too large to store — try a different one.';
+        return;
+      }
+      renderParking();
+      status.textContent = 'Photo saved.';
+    } catch (err) {
+      status.textContent = 'Could not read that photo.';
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#clearParking')) {
+      try { localStorage.removeItem(PARK_KEY); } catch (err) {}
+      renderParking();
+      $('#parkingStatus').textContent = 'Cleared.';
+    }
+  });
+
+  /* ---------------- study ---------------- */
+  function renderStudy() {
+    const wrap = $('#studyLinks');
+    if (!STUDY_LINKS.length) {
+      wrap.innerHTML = '<p class="muted" style="margin:0;font-size:.9rem">Add links in the STUDY_LINKS array.</p>';
+      return;
+    }
+    wrap.innerHTML = STUDY_LINKS.map(l =>
+      '<a class="btn ghost block" href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>'
+    ).join('');
+  }
+
+  /* ---------------- focus timer ---------------- */
+  const FOCUS_KEY = 'nfchub.focus.v1';
+  const focus = { mode: 'work', running: false, remaining: FOCUS_MIN * 60, endAt: 0 };
+
+  const duration = mode => (mode === 'work' ? FOCUS_MIN : BREAK_MIN) * 60;
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  function persistFocus() {
+    try {
+      localStorage.setItem(FOCUS_KEY, JSON.stringify({
+        mode: focus.mode, remaining: focus.remaining,
+        running: focus.running, endAt: focus.endAt
+      }));
+    } catch (e) {}
+  }
+
+  function loadFocus() {
+    try {
+      const s = JSON.parse(localStorage.getItem(FOCUS_KEY) || 'null');
+      if (!s || (s.mode !== 'work' && s.mode !== 'break')) return;
+      focus.mode = s.mode;
+      focus.remaining = Number.isFinite(s.remaining) ? s.remaining : duration(focus.mode);
+      focus.running = !!s.running;
+      focus.endAt = Number(s.endAt) || 0;
+      if (focus.running) {
+        const left = Math.round((focus.endAt - Date.now()) / 1000);
+        if (left <= 0) {
+          focus.running = false;
+          focus.remaining = duration(focus.mode);
+        } else {
+          focus.remaining = left;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderFocus() {
+    $('#focusTime').textContent = fmt(focus.remaining);
+    $('#focusLabel').textContent = focus.mode === 'work' ? 'Focus' : 'Break';
+    $('#focusStart').textContent = focus.running ? 'Pause' : 'Start';
+    const visible = !$('#view-focus').hidden;
+    document.title = visible
+      ? fmt(focus.remaining) + ' · ' + (focus.mode === 'work' ? 'Focus' : 'Break')
+      : 'NFC Hub';
+  }
+
+  function completeFocus() {
+    focus.running = false;
+    const wasWork = focus.mode === 'work';
+    focus.mode = wasWork ? 'break' : 'work';
+    focus.remaining = duration(focus.mode);
+    persistFocus();
+    renderFocus();
+    $('#focusMsg').textContent = wasWork
+      ? 'Focus block done — take a 5 minute break.'
+      : 'Break over — back to focus.';
+    chime();
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+  }
+
+  function focusTick() {
+    if (!focus.running) return;
+    const left = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
+    if (left !== focus.remaining) {
+      focus.remaining = left;
+      if (left === 0) { completeFocus(); return; }
+      persistFocus();
+      renderFocus();
+    }
+  }
+
+  $('#focusStart').addEventListener('click', () => {
+    if (focus.running) {
+      focus.remaining = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
+      focus.running = false;
+    } else {
+      if (focus.remaining <= 0) focus.remaining = duration(focus.mode);
+      focus.endAt = Date.now() + focus.remaining * 1000;
+      focus.running = true;
+      ensureAudio();
+    }
+    persistFocus();
+    renderFocus();
+    $('#focusMsg').textContent = '';
+  });
+
+  $('#focusReset').addEventListener('click', () => {
+    focus.running = false;
+    focus.remaining = duration(focus.mode);
+    persistFocus();
+    renderFocus();
+    $('#focusMsg').textContent = '';
+  });
+
+  setInterval(focusTick, 250);
+
+  /* ---------------- fake call ---------------- */
+  const call = { state: 'idle', ringTimer: null, vibTimer: null, callTimer: null, start: 0 };
+  let countdownTimer = null;
+  let countdownLeft = 0;
+  let wakeLock = null;
+
+  async function holdScreen() {
+    try {
+      if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+  function releaseScreen() {
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+
+  function startRingtone() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const burst = () => {
+      const t = ctx.currentTime;
+      [440, 480].forEach(freq => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+        g.gain.setValueAtTime(0.12, t + 0.85);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + 1.05);
+      });
+    };
+    burst();
+    call.ringTimer = setInterval(burst, 2200);
+  }
+
+  function stopRingtone() {
+    if (call.ringTimer) { clearInterval(call.ringTimer); call.ringTimer = null; }
+  }
+
+  function startVibration() {
+    if (!navigator.vibrate) return;
+    const buzz = () => navigator.vibrate([700, 400, 700]);
+    buzz();
+    call.vibTimer = setInterval(buzz, 2200);
+  }
+
+  function stopVibration() {
+    if (call.vibTimer) { clearInterval(call.vibTimer); call.vibTimer = null; }
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+
+  function ringNow() {
+    if (call.state !== 'idle') return;
+    $('#callMsg').textContent = '';
+    call.state = 'ringing';
+    $('#callOverlay').hidden = false;
+    $('#incomingActions').hidden = false;
+    $('#connectedActions').hidden = true;
+    $('#callStatus').textContent = 'Incoming call';
+    document.body.classList.add('locked');
+    startRingtone();
+    startVibration();
+    holdScreen();
+  }
+
+  function acceptCall() {
+    if (call.state !== 'ringing') return;
+    stopRingtone();
+    stopVibration();
+    call.state = 'connected';
+    call.start = Date.now();
+    $('#incomingActions').hidden = true;
+    $('#connectedActions').hidden = false;
+    $('#callStatus').textContent = '00:00';
+    if (call.callTimer) clearInterval(call.callTimer);
+    call.callTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - call.start) / 1000);
+      $('#callStatus').textContent =
+        String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
+  }
+
+  function endCall() {
+    stopRingtone();
+    stopVibration();
+    releaseScreen();
+    if (call.callTimer) { clearInterval(call.callTimer); call.callTimer = null; }
+    call.state = 'idle';
+    $('#callOverlay').hidden = true;
+    $('#callStatus').textContent = 'Incoming call';
+    $('#incomingActions').hidden = false;
+    $('#connectedActions').hidden = true;
+    $('#muteBtn').textContent = 'Mute';
+    $('#muteBtn').classList.remove('on');
+    $('#speakerBtn').textContent = 'Speaker';
+    $('#speakerBtn').classList.remove('on');
+    document.body.classList.remove('locked');
+  }
+
+  function scheduleRing(seconds) {
+    const btn = $('#ringLater');
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      btn.textContent = 'Ring in 10s';
+      $('#callMsg').textContent = 'Cancelled.';
+      return;
+    }
+    if (call.state !== 'idle') return;
+    ensureAudio();
+    countdownLeft = seconds;
+    btn.textContent = 'Cancel (' + countdownLeft + ')';
+    $('#callMsg').textContent = 'Keep this tab open.';
+    countdownTimer = setInterval(() => {
+      countdownLeft -= 1;
+      if (countdownLeft <= 0) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        btn.textContent = 'Ring in 10s';
+        $('#callMsg').textContent = '';
+        ringNow();
+      } else {
+        btn.textContent = 'Cancel (' + countdownLeft + ')';
+      }
+    }, 1000);
+  }
+
+  function renderCallLabels() {
+    $('#callerPreview').textContent = CALLER_NAME;
+    $('#callerName').textContent = CALLER_NAME;
+  }
+
+  $('#ringNow').addEventListener('click', () => { $('#callMsg').textContent = ''; ringNow(); });
+  $('#ringLater').addEventListener('click', () => scheduleRing(10));
+  $('#acceptBtn').addEventListener('click', acceptCall);
+  $('#declineBtn').addEventListener('click', endCall);
+  $('#endBtn').addEventListener('click', endCall);
+
+  $('#muteBtn').addEventListener('click', () => {
+    const on = $('#muteBtn').classList.toggle('on');
+    $('#muteBtn').textContent = on ? 'Muted' : 'Mute';
+  });
+  $('#speakerBtn').addEventListener('click', () => {
+    const on = $('#speakerBtn').classList.toggle('on');
+    $('#speakerBtn').textContent = on ? 'Speaker on' : 'Speaker';
+  });
+
+  /* ---------------- init ---------------- */
+  loadFocus();
+  renderStudy();
+  renderParking();
+  renderCallLabels();
+
+  const playlist = $('#playlistLink');
+  if (PLAYLIST_URL && !PLAYLIST_URL.includes('REPLACE_ME')) {
+    playlist.href = PLAYLIST_URL;
+    playlist.hidden = false;
+  }
+
+  const initial = location.hash.replace('#', '');
+  showView(VIEWS.includes(initial) ? initial : 'home');
+})();
+</script>
+</body>
+</html>
