@@ -426,9 +426,12 @@
       wrap.innerHTML = '<p class="muted" style="margin:0;font-size:.9rem">Add links in the STUDY_LINKS array.</p>';
       return;
     }
-    wrap.innerHTML = STUDY_LINKS.map(l =>
-      '<a class="btn ghost block" href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>'
-    ).join('');
+    wrap.innerHTML = STUDY_LINKS.map(l => {
+      if (!l.url || l.url.includes('REPLACE_ME')) {
+        return '<span class="btn ghost block" style="opacity:.55;cursor:default">' + l.label + ' — link not set</span>';
+      }
+      return '<a class="btn ghost block" href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>';
+    }).join('');
   }
 
   /* ---------------- focus timer ---------------- */
