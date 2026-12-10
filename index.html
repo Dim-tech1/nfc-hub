@@ -2,701 +2,1270 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-caODTusOJNxaBFC1wl6YeCky2K2luvU7yA6evCHPz28='; style-src 'sha256-Zb/zczV9K5j1gSloThgDTf9hQgWah9dtGgdIPRqN1bc='; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0d12">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101622">
+<link rel="icon" href="data:,">
 <title>NFC Hub</title>
 <style>
-  :root{
-    color-scheme: dark;
-    --bg:#0b0d12;
-    --card:#151923;
-    --card2:#1b2130;
-    --line:#262d3d;
-    --text:#eef2f8;
-    --muted:#93a0b5;
-    --accent:#6ea8ff;
-    --green:#27c26c;
-    --red:#e5484d;
-    --amber:#ffb020;
-  }
-  *{box-sizing:border-box}
-  [hidden]{display:none!important}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    margin:0;
-    min-height:100vh;
-    background:radial-gradient(1200px 800px at 50% -10%, #16203a 0%, var(--bg) 55%) fixed;
-    color:var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    line-height:1.45;
-    -webkit-tap-highlight-color:transparent;
-  }
-  body.locked{overflow:hidden}
-  .app{max-width:520px;margin:0 auto;padding:26px 18px calc(30px + env(safe-area-inset-bottom))}
-  header{padding:6px 4px 18px}
-  .kicker{color:var(--muted);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;margin:0 0 6px}
-  h1{margin:0;font-size:1.65rem;letter-spacing:-.02em}
-  h2{margin:18px 0 6px;font-size:1.3rem;letter-spacing:-.01em}
-  .sub{color:var(--muted);font-size:.92rem;margin:6px 0 0}
-  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-  .tile{
-    appearance:none;border:1px solid var(--line);
-    background:linear-gradient(160deg,var(--card2),var(--card));
-    color:var(--text);border-radius:18px;padding:16px 14px;text-align:left;cursor:pointer;
-    display:flex;flex-direction:column;gap:10px;min-height:124px;font:inherit;
-    transition:transform .08s ease,border-color .2s ease;
-  }
-  .tile:active{transform:scale(.97)}
-  .tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .tile .ico{font-size:1.7rem;line-height:1}
-  .tile .name{font-weight:650;font-size:1rem;line-height:1.2}
-  .tile .hint{color:var(--muted);font-size:.78rem;line-height:1.3;margin-top:auto}
-  .back{background:none;border:0;color:var(--accent);font:inherit;font-size:.95rem;padding:8px 0;margin:0;cursor:pointer}
-  .panel{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
-  .panel.center{text-align:center}
-  .btn{
-    appearance:none;border:1px solid var(--line);background:#141a28;color:var(--text);
-    border-radius:13px;padding:13px 16px;font:inherit;font-weight:600;font-size:.95rem;
-    cursor:pointer;text-decoration:none;transition:transform .08s ease,filter .15s ease;
-  }
-  .btn:active{transform:scale(.98)}
-  .btn.block{display:block;width:100%;text-align:center;margin-top:10px}
-  .btn.primary{background:linear-gradient(180deg,#3c7dff,#2f63d8);border-color:#4b86ff;color:#fff}
-  .btn.ghost{background:#141a28;border-color:var(--line);color:var(--text)}
-  .btn.danger{background:#2a1417;border-color:#5a2a30;color:#ff9a9a}
-  .btnRow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-  .status{min-height:1.2em;color:var(--muted);font-size:.84rem;margin:8px 0 0}
-  .divider{height:1px;background:var(--line);margin:14px 0}
-  .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.045);font-size:.92rem}
-  .row:last-of-type{border-bottom:0}
-  .row .label{color:var(--muted)}
-  .thumb{width:100%;border-radius:12px;margin-top:10px;display:block;background:#000}
-  .timerMode{color:var(--muted);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
-  .timer{font-size:4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:6px 0 4px}
-  .note{background:#121826;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:.84rem;line-height:1.5;margin-top:14px}
-  .note strong{color:var(--text)}
-  .note.small{font-size:.8rem;padding:10px 12px}
-  .muted{color:var(--muted)}
-  .overlay{
-    position:fixed;inset:0;z-index:100;
-    background:radial-gradient(900px 600px at 50% 0%, #1c2a4a 0%, #07090e 62%);
-    display:flex;flex-direction:column;justify-content:space-between;text-align:center;
-    padding:calc(56px + env(safe-area-inset-top)) 24px calc(52px + env(safe-area-inset-bottom));
-  }
-  .callAvatar{width:96px;height:96px;border-radius:50%;background:#243049;display:grid;place-items:center;font-size:2.7rem;margin:0 auto 18px}
-  .callAvatar.big{width:84px;height:84px;font-size:2.3rem;margin:0 auto 10px}
-  .caller{font-size:1.75rem;font-weight:700}
-  .callStatus{color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;min-height:1.3em}
-  .callActions{display:flex;gap:48px;justify-content:center;align-items:center;min-height:90px}
-  .callBtn{width:76px;height:76px;border-radius:50%;border:0;font-size:1.6rem;color:#fff;cursor:pointer}
-  .callBtn.accept{background:var(--green)}
-  .callBtn.decline{background:var(--red)}
-  .callBtn.small{width:64px;height:64px;font-size:.78rem;font-weight:600;background:#1c2436;border:1px solid #2c3852}
-  .callBtn.small.on{background:#2d4a7a;border-color:#4b86ff}
-  .footer{color:var(--muted);font-size:.76rem;margin-top:26px;text-align:center}
+:root {
+  color-scheme: dark;
+  --bg: #101622;
+  --panel: #192333;
+  --input: #121b29;
+  --line: #34435a;
+  --text: #f1f5fa;
+  --muted: #b4c2d4;
+  --accent: #a8caff;
+  --blue: #2857a7;
+  --error: #ffd0d2;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+::selection { background: #547bb5; color: #fff }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); line-height: 1.5 }
+body.locked { overflow: hidden }
+a { color: var(--accent); text-underline-offset: .22em }
+button, input, textarea, select { font: inherit }
+button, summary { cursor: pointer }
+button:disabled { cursor: default; opacity: .6 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+h1, h2, p { margin: 0 }
+h1 { font-size: 2.375rem; line-height: 1.12; letter-spacing: -.035em; overflow-wrap: anywhere }
+h2 { font-size: 1.125rem; line-height: 1.3 }
+.app { max-width: 39rem; margin-inline: auto; padding: calc(30px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) }
+header { margin-block: 10px 22px }
+.sub { margin-block-start: 6px; color: var(--muted); font-size: .925rem; overflow-wrap: anywhere }
+.back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600 }
+.back:hover, footer a:hover { text-decoration: underline }
+.tools { border-block: 1px solid var(--line) }
+.tool {
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: var(--text);
+}
+.tool + .tool { border-block-start: 1px solid var(--line) }
+.tool:hover, .tool:active { background: var(--panel) }
+.tool strong, .tool small { display: block }
+.tool small { color: var(--muted); font-size: .85rem }
+.chevron { width: 8px; height: 8px; border: solid var(--accent); border-width: 1.5px 1.5px 0 0; rotate: 45deg }
+.tool-icon { display: grid; place-items: center; position: relative; width: 44px; height: 44px; border-radius: 13px; color: #b9d5ff; background: #253b5b }
+.tool-icon::before, .tool-icon::after { content: ""; position: absolute }
+.pin-icon::before { width: 14px; height: 14px; border: 2px solid; border-radius: 55% 55% 55% 0; rotate: -45deg; top: 11px }
+.pin-icon::after { width: 4px; height: 4px; border: 1.5px solid; border-radius: 50%; top: 17px }
+.book-icon::before { width: 20px; height: 16px; border: 2px solid; border-radius: 3px }
+.book-icon::after { width: 1.5px; height: 15px; background: currentColor }
+.timer-icon::before { width: 17px; height: 17px; border: 2px solid; border-radius: 50% }
+.timer-icon::after { width: 5px; height: 6px; border: solid; border-width: 0 0 1.5px 1.5px; translate: 2px -2px }
+.phone-icon::before, .receiver:not(.keypad)::before { width: 16px; height: 18px; border: solid; border-width: 4px 0 4px 5px; border-radius: 55% 3px 3px 55%; rotate: -40deg }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-block-start: 16px; font-size: .85rem; color: var(--muted) }
+footer a { padding-block: 12px; text-decoration: none }
+.panel, .note { border: 1px solid var(--line); border-radius: 15px; background: var(--panel); padding: 16px; margin-block: 14px }
+.note { background: var(--input); color: var(--muted); font-size: .875rem }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  color: var(--text);
+  font-size: .925rem;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.btn:hover:not(:disabled) { background: #26384e }
+.primary { background: var(--blue); border-color: #6890d0; color: #fff }
+.primary:hover:not(:disabled) { background: #3465b8 }
+.danger { color: var(--error); border-color: #77515c }
+.block { display: flex; width: 100% }
+.panel > .block + .block, form > .block, .panel > h2 + .check, details form { margin-block-start: 12px }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px }
+.centered { justify-content: center }
+.status { margin-block-start: 10px; color: var(--accent); font-size: .875rem; overflow-wrap: anywhere }
+.status:empty, .saved-links:empty { display: none }
+.status[data-error="true"] { color: var(--error) }
+.facts { margin-block: 14px 0; font-variant-numeric: tabular-nums }
+.facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-block: 5px }
+dt { color: var(--muted) }
+dd { margin: 0 }
+label { display: block; font-weight: 600; font-size: .9rem }
+input:not([type="checkbox"]), textarea, select {
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-block-start: 5px;
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1rem;
+  caret-color: var(--accent);
+}
+input[type="file"] { padding: 7px; font-size: .9rem }
+::file-selector-button { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 4px 9px }
+::placeholder { color: var(--muted) }
+textarea { resize: vertical }
+.thumb { display: block; width: 100%; max-height: 24rem; object-fit: contain; border-radius: 8px; margin-block-start: 12px }
+.form-grid { display: grid; gap: 8px }
+.form-grid label:not(:first-child) { margin-block-start: 4px }
+.form-grid > input, .form-grid > .status { margin-block-start: 0 }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px }
+.fields label { margin-block-start: 0 !important }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500 }
+.check input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); margin: 0 }
+.saved-links { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--line) }
+.saved-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 9px }
+.saved-links li + li { border-block-start: 1px solid var(--line) }
+.saved-links a { display: flex; align-items: center; flex: 1 1 9rem; min-width: 0; min-height: 44px; font-weight: 600; overflow-wrap: anywhere }
+.timer-panel { text-align: center }
+.timer { font-size: 4rem; font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.13; margin-block: 4px 14px }
+.timer-mode { color: var(--accent); font-weight: 600 }
+progress { width: 100%; height: 8px; vertical-align: top; accent-color: var(--accent) }
+summary { min-height: 28px; font-weight: 650 }
+.countdown { font-variant-numeric: tabular-nums; font-size: 1rem }
+.call-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(155deg, #1c3844, #0b171e 70%);
+  color: #f2fbff;
+  overflow: auto;
+}
+.call-frame {
+  max-width: 34rem;
+  min-height: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  margin-inline: auto;
+  padding: max(30px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  text-align: center;
+}
+.call-identity { padding-block-start: min(10vh, 75px) }
+.monogram {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  border: 1px solid #698e9a;
+  border-radius: 50%;
+  background: #345b67;
+  box-shadow: 0 12px 28px #07161f80;
+  font-size: 2.4rem;
+  letter-spacing: -.04em;
+}
+.call-identity h2 { font-size: 2.4rem; font-weight: 650; letter-spacing: -.035em; overflow-wrap: anywhere }
+.call-identity p { margin-block-start: 6px; font-size: 1rem; color: #bfd9e3; font-variant-numeric: tabular-nums }
+.call-actions { display: flex; justify-content: center; gap: min(16vw, 76px); padding-block: 10px 14px }
+.call-control { display: grid; min-width: 76px; justify-items: center; gap: 9px; padding: 3px; background: transparent; color: inherit; border: 0; font-weight: 600 }
+.receiver { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; color: #fff }
+.receiver::before { content: "" }
+.receiver.red { background: #b33040 }
+.receiver.red::before { rotate: 52deg }
+.receiver.green { background: #15754e }
+.call-control:hover .receiver, .call-control:active .receiver { filter: brightness(1.18) }
+.receiver.keypad { background: #29434e }
+.receiver.keypad::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: -8px -8px, 0 -8px, 8px -8px, -8px 0, 8px 0, -8px 8px, 0 8px, 8px 8px }
+.dial { max-width: 18rem; margin-inline: auto }
+.digits { min-height: 1.65em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: #d1e6ef }
+.dial-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px }
+.dial-grid button { background: #203943; color: #fff; border: 1px solid #4d6873; min-height: 44px; border-radius: 9px }
+.dial-grid button:hover { background: #365764 }
+.call-overlay:has(.dial:not([hidden])) .call-identity { padding-block-start: 0 }
+.call-overlay:has(.dial:not([hidden])) .monogram { display: none }
+@media (max-width: 360px) {
+  .app { padding-inline: 14px }
+  .timer { font-size: 3.15rem }
+  .call-identity h2 { font-size: 2rem }
+}
+@media (max-height: 530px) {
+  .call-identity { padding-block-start: 0 }
+  .monogram { width: 58px; height: 58px; font-size: 1.65rem; margin-block-end: 8px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .call-overlay[open] .call-identity { animation: call-appear .23s cubic-bezier(.15,.8,.25,1) }
+  @keyframes call-appear { from { opacity: .7; transform: translateY(7px) } }
+}
 </style>
 </head>
 <body>
-<div class="app">
-
-  <!-- ============ HOME ============ -->
-  <section class="view" id="view-home">
+<main class="app">
+  <section class="view" id="view-home" aria-labelledby="home-title">
     <header>
-      <p class="kicker">NFC Hub</p>
-      <h1>Tap. Choose. Go.</h1>
-      <p class="sub">Everything runs in the browser and stays on this phone.</p>
+      <h1 id="home-title">NFC Hub</h1>
+      <p class="sub">Save your spot, study, focus, or stage a call.</p>
     </header>
-    <div class="tiles">
-      <button class="tile" data-view="parking">
-        <span class="ico">🅿️</span>
-        <span class="name">Parking Spot</span>
-        <span class="hint">Save GPS pin + section photo</span>
-      </button>
-      <button class="tile" data-view="study">
-        <span class="ico">📚</span>
-        <span class="name">Study Hub</span>
-        <span class="hint">Doc, Notion, Quizlet</span>
-      </button>
-      <button class="tile" data-view="focus">
-        <span class="ico">🎧</span>
-        <span class="name">Focus Mode</span>
-        <span class="hint">Pomodoro + playlist</span>
-      </button>
-      <button class="tile" data-view="call">
-        <span class="ico">📞</span>
-        <span class="name">Fake Call</span>
-        <span class="hint">Ring out of a conversation</span>
-      </button>
-    </div>
-    <p class="footer">No accounts. No analytics. Data stays in this browser.</p>
+    <nav class="tools" aria-label="Tools">
+      <a class="tool" href="#parking">
+        <span class="tool-icon pin-icon" aria-hidden="true"></span>
+        <span><strong>Parking Spot</strong><small id="homeParking">Save a pin, photo, or note</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+      <a class="tool" href="#study">
+        <span class="tool-icon book-icon" aria-hidden="true"></span>
+        <span><strong>Study Hub</strong><small id="homeStudy">Keep your study links together</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+      <a class="tool" href="#focus">
+        <span class="tool-icon timer-icon" aria-hidden="true"></span>
+        <span><strong>Focus Mode</strong><small id="homeFocus">Focus and break timer</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+      <a class="tool" href="#call">
+        <span class="tool-icon phone-icon" aria-hidden="true"></span>
+        <span><strong>Fake Call</strong><small>Simulate an incoming call</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+    </nav>
+    <footer><a href="#privacy">Privacy &amp; device data</a><span>Saved in this browser</span></footer>
+    <noscript><p class="note">Enable JavaScript to use these tools.</p></noscript>
   </section>
 
-  <!-- ============ PARKING ============ -->
-  <section class="view" id="view-parking" hidden>
-    <button class="back" data-back>‹ Menu</button>
-    <h2>🅿️ Parking Spot</h2>
-    <p class="sub">Save your GPS pin and a photo of the section sign. Stored only on this phone.</p>
+  <section class="view" id="view-parking" aria-labelledby="parking-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="parking-title">Parking Spot</h1><p class="sub">Save where you parked and open it when you need directions back.</p></header>
     <div class="panel">
-      <button id="savePin" class="btn primary block">📍 Save current spot</button>
+      <button id="savePin" class="btn primary block" type="button">Save current location</button>
       <p id="parkingStatus" class="status" role="status"></p>
-      <div id="parkingData"></div>
-      <div class="divider"></div>
-      <label class="btn ghost block" for="parkPhoto">📸 Add / replace section photo</label>
-      <input id="parkPhoto" type="file" accept="image/*" capture="environment" hidden>
+      <p id="parkingEmpty" class="sub">No location saved. You can still add a note or photo.</p>
+      <div id="parkingPin" hidden>
+        <dl class="facts">
+          <div><dt>Saved</dt><dd id="pinDate"></dd></div>
+          <div><dt>GPS accuracy</dt><dd id="pinAccuracy"></dd></div>
+          <div><dt>Coordinates</dt><dd id="pinCoords"></dd></div>
+        </dl>
+        <div class="actions">
+          <a id="appleMap" class="btn" target="_blank" rel="noopener noreferrer">Apple Maps</a>
+          <a id="googleMap" class="btn" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        </div>
+      </div>
     </div>
+    <form id="parkingNoteForm" class="panel">
+      <label for="parkingNote">Parking note</label>
+      <textarea id="parkingNote" maxlength="240" rows="2" placeholder="Level 3, blue section, bay 42"></textarea>
+      <button class="btn block" type="submit">Save note</button>
+    </form>
+    <div class="panel">
+      <label for="parkPhoto">Parking photo</label>
+      <input id="parkPhoto" type="file" accept="image/*" capture="environment">
+      <div id="parkingPhoto" hidden></div>
+      <button id="removePhoto" class="btn block" type="button" hidden>Remove photo</button>
+    </div>
+    <button id="clearParking" class="btn danger block" type="button" hidden>Clear parking data</button>
   </section>
 
-  <!-- ============ STUDY ============ -->
-  <section class="view" id="view-study" hidden>
-    <button class="back" data-back>‹ Menu</button>
-    <h2>📚 Study Hub</h2>
-    <p class="sub">Edit the <code>STUDY_LINKS</code> list in this file to point at your docs.</p>
-    <div class="panel" id="studyLinks"></div>
+  <section class="view" id="view-study" aria-labelledby="study-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="study-title">Study Hub</h1><p class="sub">Save your documents, flashcards, or other study pages here.</p></header>
+    <p id="studyEmpty" class="note">Add your first HTTPS study link below.</p>
+    <ul id="studyLinks" class="saved-links"></ul>
+    <form id="studyForm" class="panel form-grid">
+      <h2 id="studyFormTitle">Add a link</h2>
+      <label for="studyName">Name</label>
+      <input id="studyName" type="text" maxlength="60" required placeholder="Class notes">
+      <label for="studyUrl">HTTPS address</label>
+      <input id="studyUrl" type="url" maxlength="2048" required placeholder="https://…" autocapitalize="off" spellcheck="false">
+      <div class="actions">
+        <button id="studySave" class="btn primary" type="submit">Add link</button>
+        <button id="studyCancel" class="btn" type="button" hidden>Cancel</button>
+      </div>
+      <p id="studyStatus" class="status" role="status"></p>
+    </form>
   </section>
 
-  <!-- ============ FOCUS ============ -->
-  <section class="view" id="view-focus" hidden>
-    <button class="back" data-back>‹ Menu</button>
-    <h2>🎧 Focus Mode</h2>
-    <p class="sub">25/5 Pomodoro with a chime. Notifications have to be silenced by the OS.</p>
-    <div class="panel center">
-      <div class="timerMode" id="focusLabel">Focus</div>
-      <div class="timer" id="focusTime">25:00</div>
-      <div class="btnRow">
-        <button id="focusStart" class="btn primary">Start</button>
-        <button id="focusReset" class="btn ghost">Reset</button>
+  <section class="view" id="view-focus" aria-labelledby="focus-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="focus-title">Focus Mode</h1><p class="sub">Set a focus block and take a break when it ends.</p></header>
+    <div class="panel timer-panel">
+      <p class="timer-mode" id="focusLabel">Focus</p>
+      <div class="timer" id="focusTime" role="timer" aria-label="Time remaining">25:00</div>
+      <progress id="focusProgress" value="0" max="1500" aria-label="Session progress"></progress>
+      <div class="actions centered">
+        <button id="focusStart" class="btn primary" type="button">Start</button>
+        <button id="focusReset" class="btn" type="button">Reset</button>
+        <button id="focusSkip" class="btn" type="button">Skip</button>
       </div>
       <p id="focusMsg" class="status" role="status"></p>
+      <p id="focusCount" class="sub">0 focus blocks completed</p>
     </div>
-    <a id="playlistLink" class="btn ghost block" target="_blank" rel="noopener" hidden>▶ Open study playlist</a>
-    <div class="note">
-      <strong>Want Do Not Disturb automated?</strong>
-      A web page can’t toggle it. On iPhone, build a Shortcuts NFC automation with “Set Focus”.
-      On Android, use MacroDroid or Tasker with an NFC trigger.
-    </div>
+    <a id="playlistLink" class="btn block" target="_blank" rel="noopener noreferrer" hidden>Open playlist</a>
+    <details class="panel">
+      <summary>Timer &amp; playlist settings</summary>
+      <form id="focusForm" class="form-grid">
+        <div class="fields">
+          <label>Focus minutes<input id="workMinutes" type="number" min="1" max="120" required inputmode="numeric"></label>
+          <label>Break minutes<input id="breakMinutes" type="number" min="1" max="60" required inputmode="numeric"></label>
+        </div>
+        <label for="playlistUrl">Playlist HTTPS address</label>
+        <input id="playlistUrl" type="url" maxlength="2048" placeholder="https://…" autocapitalize="off" spellcheck="false">
+        <label class="check"><input id="focusSound" type="checkbox"> Play an end-of-block chime</label>
+        <button class="btn block" type="submit">Save focus settings</button>
+        <p id="focusSettingsStatus" class="status" role="status"></p>
+      </form>
+    </details>
+    <p class="note">The timer catches up when you return. Keep the page visible for the most reliable chime.</p>
   </section>
 
-  <!-- ============ FAKE CALL ============ -->
-  <section class="view" id="view-call" hidden>
-    <button class="back" data-back>‹ Menu</button>
-    <h2>📞 Fake Call</h2>
-    <p class="sub">Full-screen simulated incoming call. Rings and vibrates; caller name is set in the code.</p>
-    <div class="panel center">
-      <div class="callAvatar big">👤</div>
-      <div class="caller" id="callerPreview">Mom</div>
-      <button id="ringNow" class="btn primary block">Ring now</button>
-      <button id="ringLater" class="btn ghost block">Ring in 10s</button>
-      <p class="status" id="callMsg" role="status"></p>
-      <p class="note small">Keep this tab in front. This is a simulation, not the real dialer.</p>
-    </div>
+  <section class="view" id="view-call" aria-labelledby="call-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="call-title">Fake Call</h1><p class="sub">Choose a caller, then ring now or give yourself a few seconds.</p></header>
+    <form id="callForm" class="panel form-grid">
+      <label for="callContact">Caller name</label>
+      <input id="callContact" type="text" maxlength="60" required autocomplete="off" dir="auto">
+      <div class="fields">
+        <label>Ringtone
+          <select id="ringtone"><option value="pulse">Pulse</option><option value="chime">Chime</option><option value="silent">Silent</option></select>
+        </label>
+        <label>Delay
+          <select id="callDelay"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
+        </label>
+      </div>
+      <label id="vibrationOption" class="check" hidden><input id="callVibrate" type="checkbox"> Vibrate when ringing</label>
+      <div class="actions">
+        <button id="ringNow" class="btn primary" type="submit">Ring now</button>
+        <button id="ringLater" class="btn" type="submit">Schedule call</button>
+        <button id="cancelCall" class="btn danger" type="button" hidden>Cancel scheduled call</button>
+      </div>
+      <p id="callCountdown" class="status countdown" role="timer" hidden></p>
+      <p id="callMsg" class="status" role="status"></p>
+    </form>
+    <p class="note">Keep this tab visible and your phone unlocked. This is a simulated call.</p>
   </section>
 
-</div>
+  <section class="view" id="view-privacy" aria-labelledby="privacy-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="privacy-title">Privacy &amp; device data</h1><p class="sub">Manage what this browser keeps.</p></header>
+    <div class="panel">
+      <h2>Parking data</h2>
+      <label class="check"><input id="expireParking" type="checkbox"> Clear parking data 24 hours after the last save</label>
+      <p class="sub">Expired data is removed when you next open the hub. Opening Maps shares the saved coordinates with the map provider.</p>
+    </div>
+    <div class="panel">
+      <h2>Local storage</h2>
+      <p class="sub">The hub stores your notes, photos, and settings in this browser. The GitHub Pages address is public. The hub contains no analytics or third-party scripts.</p>
+      <button id="requestErase" class="btn danger block" type="button">Clear all hub data</button>
+      <div id="eraseConfirm" class="form-grid" hidden>
+        <p class="sub">This clears parking, study links, timer history, and preferences in this browser.</p>
+        <div class="actions">
+          <button id="eraseAll" class="btn danger" type="button">Confirm clear</button>
+          <button id="cancelErase" class="btn" type="button">Keep my data</button>
+        </div>
+      </div>
+      <p id="privacyStatus" class="status" role="status"></p>
+    </div>
+  </section>
+</main>
 
-<!-- ============ INCOMING CALL OVERLAY ============ -->
-<div class="overlay" id="callOverlay" hidden>
-  <div>
-    <div class="callAvatar">👤</div>
-    <div class="caller" id="callerName">Mom</div>
-    <div class="callStatus" id="callStatus">Incoming call</div>
+<dialog class="call-overlay" id="callOverlay" aria-labelledby="callerName" aria-describedby="callState">
+  <div class="call-frame">
+    <div class="call-identity">
+      <div class="monogram" id="callerInitials" aria-hidden="true"></div>
+      <h2 id="callerName" dir="auto"></h2>
+      <p id="callState">Simulated incoming call</p>
+      <p id="callElapsed" role="timer" aria-label="Call duration" hidden>00:00</p>
+    </div>
+    <div class="call-actions" id="incomingActions">
+      <button class="call-control" id="declineBtn" type="button"><span class="receiver red" aria-hidden="true"></span>Decline</button>
+      <button class="call-control" id="acceptBtn" type="button"><span class="receiver green" aria-hidden="true"></span>Accept</button>
+    </div>
+    <div class="connected" id="connectedActions" hidden>
+      <div class="dial" id="dial" hidden>
+        <div id="dialDigits" class="digits" aria-label="Entered digits"></div>
+        <div class="dial-grid" id="dialKeys" aria-label="Keypad"></div>
+      </div>
+      <div class="call-actions">
+        <button class="call-control" id="keypadBtn" type="button" aria-expanded="false" aria-controls="dial"><span class="receiver keypad" aria-hidden="true"></span>Keypad</button>
+        <button class="call-control" id="endBtn" type="button"><span class="receiver red" aria-hidden="true"></span>End call</button>
+      </div>
+    </div>
   </div>
-  <div class="callActions" id="incomingActions">
-    <button class="callBtn decline" id="declineBtn" aria-label="Decline">✕</button>
-    <button class="callBtn accept" id="acceptBtn" aria-label="Accept">✓</button>
-  </div>
-  <div class="callActions" id="connectedActions" hidden>
-    <button class="callBtn small" id="muteBtn">Mute</button>
-    <button class="callBtn small" id="speakerBtn">Speaker</button>
-    <button class="callBtn decline" id="endBtn" aria-label="End call">✕</button>
-  </div>
-</div>
-
+</dialog>
 <script>
 (() => {
   'use strict';
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  /* ------------------------------------------------------------------
-     CONFIG — edit these three blocks
-     ------------------------------------------------------------------ */
-  const CALLER_NAME = new URLSearchParams(location.search).get('caller') || 'Mom';
-
-  const STUDY_LINKS = [
-    { label: 'Google Doc — Class notes', url: 'https://docs.google.com/document/d/REPLACE_ME' },
-    { label: 'Notion — Semester hub',    url: 'https://www.notion.so/REPLACE_ME' },
-    { label: 'Quizlet — Flashcards',     url: 'https://quizlet.com/REPLACE_ME' }
-  ];
-
-  const PLAYLIST_URL = 'https://open.spotify.com/playlist/REPLACE_ME';
-
-  const FOCUS_MIN = 25;
-  const BREAK_MIN = 5;
-  /* ------------------------------------------------------------------ */
-
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-  /* ---------------- audio ---------------- */
-  let audioCtx = null;
-  function ensureAudio() {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    } catch (e) { return null; }
-  }
-
-  function chime() {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const t0 = ctx.currentTime;
-    [0, 0.25, 0.5].forEach((off, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = i === 2 ? 1175 : 880;
-      g.gain.setValueAtTime(0.0001, t0 + off);
-      g.gain.exponentialRampToValueAtTime(0.18, t0 + off + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.2);
-      o.connect(g).connect(ctx.destination);
-      o.start(t0 + off);
-      o.stop(t0 + off + 0.22);
-    });
-  }
-
-  /* ---------------- router ---------------- */
-  const VIEWS = ['home', 'parking', 'study', 'focus', 'call'];
-
-  function showView(name) {
-    if (!VIEWS.includes(name)) name = 'home';
-    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name; });
-    try {
-      if (name === 'home') {
-        history.replaceState(null, '', location.pathname + location.search);
-      } else {
-        history.replaceState(null, '', '#' + name);
-      }
-    } catch (e) { /* file:// preview can block this */ }
-    document.title = 'NFC Hub';
-    window.scrollTo(0, 0);
-    if (name === 'parking') renderParking();
-    if (name === 'study') renderStudy();
-    if (name === 'focus') renderFocus();
-    if (name === 'call') renderCallLabels();
-  }
-
-  $$('.tile').forEach(tile => {
-    tile.addEventListener('click', () => showView(tile.dataset.view));
-  });
-  document.addEventListener('click', e => {
-    const back = e.target.closest('[data-back]');
-    if (back) { e.preventDefault(); showView('home'); }
-  });
-
-  /* ---------------- parking ---------------- */
-  const PARK_KEY = 'nfchub.parking.v1';
-
-  function loadParking() {
-    try { return JSON.parse(localStorage.getItem(PARK_KEY)) || null; } catch (e) { return null; }
-  }
-  function saveParkingData(d) {
-    try { localStorage.setItem(PARK_KEY, JSON.stringify(d)); return true; }
-    catch (e) { return false; }
-  }
-
-  function mapUrl(d) {
-    if (isIOS) {
-      return 'https://maps.apple.com/?ll=' + d.lat + ',' + d.lng + '&q=' + encodeURIComponent('Parked Car');
-    }
-    return 'https://www.google.com/maps/search/?api=1&query=' + d.lat + ',' + d.lng;
-  }
-
-  function renderParking() {
-    const out = $('#parkingData');
-    const d = loadParking();
-    if (!d) {
-      out.innerHTML = '<p class="muted" style="margin:6px 0 0;font-size:.9rem">No spot saved yet.</p>';
-      return;
-    }
-    const hasPin = typeof d.lat === 'number' && typeof d.lng === 'number';
-    const when = d.ts ? new Date(d.ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-    let html = '';
-    if (hasPin) {
-      html += '<div class="row"><span class="label">Saved</span><span>' + when + '</span></div>';
-      html += '<div class="row"><span class="label">Accuracy</span><span>' + (d.acc ? Math.round(d.acc) + ' m' : '—') + '</span></div>';
-      html += '<div class="row"><span class="label">Pin</span><span>' + d.lat.toFixed(6) + ', ' + d.lng.toFixed(6) + '</span></div>';
-      html += '<a class="btn primary block" href="' + mapUrl(d) + '" target="_blank" rel="noopener">Open in Maps</a>';
-    } else {
-      html += '<p class="muted" style="margin:6px 0;font-size:.9rem">No pin saved yet — photo only.</p>';
-    }
-    if (d.photo) {
-      html += '<img class="thumb" src="' + d.photo + '" alt="Parking spot photo">';
-    }
-    html += '<button class="btn danger block" id="clearParking">Clear saved spot</button>';
-    out.innerHTML = html;
-  }
-
-  $('#savePin').addEventListener('click', () => {
-    const status = $('#parkingStatus');
-    if (!navigator.geolocation) {
-      status.textContent = 'This browser does not support geolocation.';
-      return;
-    }
-    status.textContent = 'Getting a GPS fix…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      const d = loadParking() || {};
-      d.lat = pos.coords.latitude;
-      d.lng = pos.coords.longitude;
-      d.acc = pos.coords.accuracy;
-      d.ts = Date.now();
-      if (!saveParkingData(d)) {
-        status.textContent = 'Could not save — storage is unavailable.';
-        return;
-      }
-      renderParking();
-      status.textContent = 'Spot saved.';
-    }, err => {
-      status.textContent = 'Location failed: ' + err.message;
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-  });
-
-  function compressImage(file, maxSide = 1280, quality = 0.72) {
-    return new Promise(async (resolve, reject) => {
-      let source;
-      try {
-        source = await createImageBitmap(file);
-      } catch (e) {
-        try {
-          source = await new Promise((res, rej) => {
-            const img = new Image();
-            img.onload = () => res(img);
-            img.onerror = rej;
-            img.src = URL.createObjectURL(file);
-          });
-        } catch (e2) { reject(e2); return; }
-      }
-      const w = source.width;
-      const h = source.height;
-      const scale = Math.min(1, maxSide / Math.max(w, h));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    });
-  }
-
-  $('#parkPhoto').addEventListener('change', async e => {
-    const input = e.target;
-    const file = input.files && input.files[0];
-    input.value = '';
-    if (!file) return;
-    const status = $('#parkingStatus');
-    status.textContent = 'Processing photo…';
-    try {
-      const dataUrl = await compressImage(file);
-      const d = loadParking() || {};
-      d.photo = dataUrl;
-      d.photoTs = Date.now();
-      if (!saveParkingData(d)) {
-        status.textContent = 'Photo too large to store — try a different one.';
-        return;
-      }
-      renderParking();
-      status.textContent = 'Photo saved.';
-    } catch (err) {
-      status.textContent = 'Could not read that photo.';
-    }
-  });
-
-  document.addEventListener('click', e => {
-    if (e.target.closest('#clearParking')) {
-      try { localStorage.removeItem(PARK_KEY); } catch (err) {}
-      renderParking();
-      $('#parkingStatus').textContent = 'Cleared.';
-    }
-  });
-
-  /* ---------------- study ---------------- */
-  function renderStudy() {
-    const wrap = $('#studyLinks');
-    if (!STUDY_LINKS.length) {
-      wrap.innerHTML = '<p class="muted" style="margin:0;font-size:.9rem">Add links in the STUDY_LINKS array.</p>';
-      return;
-    }
-    wrap.innerHTML = STUDY_LINKS.map(l => {
-      if (!l.url || l.url.includes('REPLACE_ME')) {
-        return '<span class="btn ghost block" style="opacity:.55;cursor:default">' + l.label + ' — link not set</span>';
-      }
-      return '<a class="btn ghost block" href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>';
-    }).join('');
-  }
-
-  /* ---------------- focus timer ---------------- */
-  const FOCUS_KEY = 'nfchub.focus.v1';
-  const focus = { mode: 'work', running: false, remaining: FOCUS_MIN * 60, endAt: 0 };
-
-  const duration = mode => (mode === 'work' ? FOCUS_MIN : BREAK_MIN) * 60;
-  const fmt = s => {
-    s = Math.max(0, Math.floor(s));
-    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const $ = id => document.getElementById(id);
+  const on = (id, event, handler) => $(id).addEventListener(event, handler);
+  const keys = {
+    parking: 'nfchub.parking.v1',
+    focus: 'nfchub.focus.v1',
+    study: 'nfchub.study.v1',
+    settings: 'nfchub.settings.v1'
   };
+  const session = new Map();
+  const defaults = {
+    work: 25, break: 5, playlist: '', focusSound: true,
+    caller: 'Mom', ringtone: 'pulse', delay: 10, vibrate: false, expireParking: false
+  };
+  const routes = new Set(['home', 'parking', 'study', 'focus', 'call', 'privacy']);
+  const day = 24 * 60 * 60 * 1000;
+  const hasVibration = typeof navigator.vibrate === 'function';
 
-  function persistFocus() {
+  function read(key) {
+    if (session.has(key)) return session.get(key);
     try {
-      localStorage.setItem(FOCUS_KEY, JSON.stringify({
-        mode: focus.mode, remaining: focus.remaining,
-        running: focus.running, endAt: focus.endAt
-      }));
-    } catch (e) {}
+      return JSON.parse(localStorage.getItem(key));
+    } catch {
+      return null;
+    }
   }
 
-  function loadFocus() {
+  function store(key, value) {
     try {
-      const s = JSON.parse(localStorage.getItem(FOCUS_KEY) || 'null');
-      if (!s || (s.mode !== 'work' && s.mode !== 'break')) return;
-      focus.mode = s.mode;
-      focus.remaining = Number.isFinite(s.remaining) ? s.remaining : duration(focus.mode);
-      focus.running = !!s.running;
-      focus.endAt = Number(s.endAt) || 0;
-      if (focus.running) {
-        const left = Math.round((focus.endAt - Date.now()) / 1000);
-        if (left <= 0) {
-          focus.running = false;
-          focus.remaining = duration(focus.mode);
-        } else {
-          focus.remaining = left;
+      localStorage.setItem(key, JSON.stringify(value));
+      session.delete(key);
+      return true;
+    } catch {
+      session.set(key, value);
+      return false;
+    }
+  }
+
+  function forget(key) {
+    try {
+      localStorage.removeItem(key);
+      session.delete(key);
+      return true;
+    } catch {
+      session.set(key, null);
+      return false;
+    }
+  }
+
+  function say(id, message = '', error = false) {
+    $(id).textContent = message;
+    $(id).dataset.error = String(error);
+  }
+
+  function reportSave(id, message, persisted) {
+    say(id, persisted ? message : message + ' This tab can keep it until you close or reload it.', !persisted);
+  }
+
+  function httpsLink(input) {
+    if (typeof input !== 'string' || input.length > 2048) return '';
+    try {
+      const url = new URL(input.trim());
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function boundedInt(value, min, max, fallback) {
+    return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+  }
+
+  function shortText(value, limit) {
+    return typeof value === 'string' ? value.trim().slice(0, limit) : '';
+  }
+
+  function loadSettings() {
+    const raw = read(keys.settings) || {};
+    return {
+      work: boundedInt(raw.work, 1, 120, defaults.work),
+      break: boundedInt(raw.break, 1, 60, defaults.break),
+      playlist: httpsLink(raw.playlist),
+      focusSound: raw.focusSound !== false,
+      caller: shortText(raw.caller, 60) || defaults.caller,
+      ringtone: ['pulse', 'chime', 'silent'].includes(raw.ringtone) ? raw.ringtone : defaults.ringtone,
+      delay: [5, 10, 30, 60].includes(raw.delay) ? raw.delay : defaults.delay,
+      vibrate: raw.vibrate === true,
+      expireParking: raw.expireParking === true
+    };
+  }
+
+  let settings = loadSettings();
+  function saveSettings(changes) {
+    settings = { ...loadSettings(), ...changes };
+    return store(keys.settings, settings);
+  }
+
+  function formatTime(seconds) {
+    const value = Math.max(0, Math.floor(seconds));
+    return String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+  }
+
+  let audio;
+  function unlockAudio() {
+    try {
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      if (!AudioEngine) return;
+      audio ||= new AudioEngine();
+      if (audio.state !== 'running') audio.resume().catch(() => {});
+    } catch {
+      // Timers and calls also work in silent mode.
+    }
+  }
+
+  function tone(frequency, delay, length, volume, track = null) {
+    if (audio?.state !== 'running') return;
+    const node = audio.createOscillator();
+    const level = audio.createGain();
+    const start = audio.currentTime + delay;
+    node.frequency.value = frequency;
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.exponentialRampToValueAtTime(volume, start + 0.025);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    node.connect(level).connect(audio.destination);
+    node.onended = () => {
+      node.disconnect();
+      level.disconnect();
+      track?.delete(node);
+    };
+    track?.add(node);
+    node.start(start);
+    node.stop(start + length);
+  }
+
+  // Parking data retains the original key and pin/photo fields.
+  let parkingEpoch = 0;
+  const hasPin = data => Number.isFinite(data.lat) && Math.abs(data.lat) <= 90 &&
+    Number.isFinite(data.lng) && Math.abs(data.lng) <= 180;
+  const validPhoto = value => typeof value === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value);
+
+  function getParking() {
+    const data = read(keys.parking);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    const lastSave = Math.max(...[data.ts, data.photoTs, data.noteTs, data.updatedAt].filter(Number.isFinite), 0);
+    if (settings.expireParking && (!lastSave || Date.now() - lastSave >= day)) {
+      forget(keys.parking);
+      return {};
+    }
+    return data;
+  }
+
+  function renderParking(refreshNote = false) {
+    const data = getParking();
+    const pin = hasPin(data);
+    const photo = validPhoto(data.photo);
+    $('parkingPin').hidden = !pin;
+    $('parkingEmpty').hidden = pin;
+    if (pin) {
+      const pair = data.lat.toFixed(6) + ',' + data.lng.toFixed(6);
+      $('pinCoords').textContent = pair.replace(',', ', ');
+      $('pinDate').textContent = Number.isFinite(data.ts) && data.ts > 0 && data.ts < 8.64e15
+        ? new Date(data.ts).toLocaleString() : 'Unknown';
+      $('pinAccuracy').textContent = Number.isFinite(data.acc) && data.acc >= 0
+        ? '±' + Math.round(data.acc) + ' m' : 'Unknown';
+      $('appleMap').href = 'https://maps.apple.com/?ll=' + pair + '&q=Parked%20car';
+      $('googleMap').href = 'https://www.google.com/maps/search/?api=1&query=' + pair;
+    } else {
+      $('appleMap').removeAttribute('href');
+      $('googleMap').removeAttribute('href');
+      for (const id of ['pinCoords', 'pinDate', 'pinAccuracy']) $(id).textContent = '';
+    }
+    $('parkingPhoto').hidden = !photo;
+    $('removePhoto').hidden = !photo;
+    const photoSlot = $('parkingPhoto');
+    if (photo && photoSlot.firstElementChild?.getAttribute('src') !== data.photo) {
+      const image = document.createElement('img');
+      image.className = 'thumb';
+      image.alt = 'Saved parking spot photo';
+      image.src = data.photo;
+      photoSlot.replaceChildren(image);
+    } else if (!photo) {
+      photoSlot.replaceChildren();
+    }
+    if (refreshNote) $('parkingNote').value = shortText(data.note, 240);
+    $('clearParking').hidden = !(pin || photo || data.note);
+    $('homeParking').textContent = pin ? 'Location saved' : photo || data.note ? 'Parking details saved' : 'Save a pin, photo, or note';
+  }
+
+  function saveParking(changes, message) {
+    const updated = { ...getParking(), ...changes, updatedAt: Date.now() };
+    const persisted = store(keys.parking, updated);
+    renderParking();
+    reportSave('parkingStatus', message, persisted);
+  }
+
+  on('savePin', 'click', () => {
+    if (!navigator.geolocation || !window.isSecureContext) {
+      say('parkingStatus', 'Location needs an HTTPS page and a browser with location access.', true);
+      return;
+    }
+    const epoch = parkingEpoch;
+    $('savePin').disabled = true;
+    say('parkingStatus', 'Finding your location…');
+    let complete = false;
+    function finish() {
+      if (complete) return false;
+      complete = true;
+      clearTimeout(watchdog);
+      if (epoch !== parkingEpoch) return false;
+      $('savePin').disabled = false;
+      return true;
+    }
+    const watchdog = setTimeout(() => {
+      if (finish()) say('parkingStatus', 'Location took too long. Check the permission prompt, or save a note.', true);
+    }, 22000);
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
+        if (!finish()) return;
+        const { latitude: lat, longitude: lng, accuracy: acc } = position.coords;
+        if (!hasPin({ lat, lng })) {
+          say('parkingStatus', 'No usable position. Try again in an open area.', true);
+          return;
         }
-      }
-    } catch (e) {}
+        const message = acc > 100 ? 'Location saved. GPS is rough here, so add a note or photo.' : 'Location saved.';
+        saveParking({ lat, lng, acc, ts: Date.now() }, message);
+      }, error => {
+        if (!finish()) return;
+        const message = error.code === 1 ? 'Location access is blocked. Allow it in your browser, or save a note.'
+          : 'Couldn’t get a GPS fix. Try again outside or save a note.';
+        say('parkingStatus', message, true);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    } catch {
+      if (finish()) say('parkingStatus', 'Location is unavailable in this browser. You can save a note instead.', true);
+    }
+  });
+
+  on('parkingNoteForm', 'submit', event => {
+    event.preventDefault();
+    const note = shortText($('parkingNote').value, 240);
+    $('parkingNote').value = note;
+    saveParking({ note, noteTs: note ? Date.now() : 0 }, note ? 'Note saved.' : 'Note removed.');
+  });
+
+  async function compressPhoto(file) {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
+      if (!image.naturalWidth || !image.naturalHeight) throw new Error('Empty image');
+      const scale = Math.min(1, 1100 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d', { alpha: false });
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.7);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
+
+  on('parkPhoto', 'change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024 || (file.type && !file.type.startsWith('image/'))) {
+      say('parkingStatus', 'Choose an image smaller than 20 MB.', true);
+      return;
+    }
+    const epoch = parkingEpoch;
+    $('parkPhoto').disabled = true;
+    say('parkingStatus', 'Preparing the photo…');
+    try {
+      const photo = await compressPhoto(file);
+      if (epoch !== parkingEpoch) return;
+      if (!validPhoto(photo)) throw new Error('Invalid image result');
+      saveParking({ photo, photoTs: Date.now() }, 'Photo saved.');
+    } catch {
+      if (epoch === parkingEpoch) say('parkingStatus', 'Couldn’t open that photo. Try a JPEG or PNG.', true);
+    } finally {
+      if (epoch === parkingEpoch) $('parkPhoto').disabled = false;
+    }
+  });
+
+  function invalidateParking() {
+    parkingEpoch++;
+    $('savePin').disabled = false;
+    $('parkPhoto').disabled = false;
+  }
+
+  on('removePhoto', 'click', () => {
+    invalidateParking();
+    saveParking({ photo: '', photoTs: 0 }, 'Photo removed.');
+    $('parkPhoto').focus();
+  });
+
+  on('clearParking', 'click', () => {
+    invalidateParking();
+    const cleared = forget(keys.parking);
+    renderParking(true);
+    say('parkingStatus', cleared ? 'Parking data cleared.' : 'Browser storage blocked the deletion. Clear this site’s data in your browser.', !cleared);
+    $('savePin').focus();
+  });
+
+  // The original study list had placeholders. Real links are added on the device.
+  let editIndex = -1;
+
+  function getStudy() {
+    const entries = read(keys.study);
+    if (!Array.isArray(entries)) return [];
+    return entries.slice(0, 40).flatMap(entry => {
+      const label = shortText(entry?.label, 60);
+      const url = httpsLink(entry?.url);
+      return label && url ? [{ label, url }] : [];
+    });
+  }
+
+  function resetStudyForm() {
+    editIndex = -1;
+    $('studyForm').reset();
+    $('studyFormTitle').textContent = 'Add a link';
+    $('studySave').textContent = 'Add link';
+    $('studyCancel').hidden = true;
+  }
+
+  function renderStudy() {
+    const entries = getStudy();
+    $('studyEmpty').hidden = entries.length > 0;
+    $('homeStudy').textContent = entries.length
+      ? entries.length + (entries.length === 1 ? ' link saved' : ' links saved') : 'Keep your study links together';
+    $('studyLinks').replaceChildren(...entries.map(({ label, url }, index) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.append(link);
+      for (const action of ['Edit', 'Remove']) {
+        const button = document.createElement('button');
+        button.className = 'btn';
+        button.type = 'button';
+        button.textContent = action;
+        button.setAttribute('aria-label', action + ' ' + label);
+        button.dataset.index = index;
+        button.dataset.action = action;
+        item.append(button);
+      }
+      return item;
+    }));
+  }
+
+  on('studyLinks', 'click', event => {
+    const button = event.target.closest('button[data-index]');
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const entries = getStudy();
+    const entry = entries[index];
+    if (!entry) return;
+    if (button.dataset.action === 'Edit') {
+      editIndex = index;
+      $('studyName').value = entry.label;
+      $('studyUrl').value = entry.url;
+      $('studyFormTitle').textContent = 'Edit link';
+      $('studySave').textContent = 'Save changes';
+      $('studyCancel').hidden = false;
+      say('studyStatus');
+    } else {
+      entries.splice(index, 1);
+      reportSave('studyStatus', 'Link removed.', store(keys.study, entries));
+      resetStudyForm();
+      renderStudy();
+    }
+    $('studyName').focus();
+  });
+
+  on('studyForm', 'submit', event => {
+    event.preventDefault();
+    const entries = getStudy();
+    const label = shortText($('studyName').value, 60);
+    const url = httpsLink($('studyUrl').value);
+    if (!label || !url) {
+      say('studyStatus', 'Enter a name and a complete HTTPS address without a username or password.', true);
+      $(label ? 'studyUrl' : 'studyName').focus();
+      return;
+    }
+    if (editIndex === -1 && entries.length >= 40) {
+      say('studyStatus', 'You can save up to 40 links. Remove one to add another.', true);
+      return;
+    }
+    if (editIndex === -1) entries.push({ label, url });
+    else entries[editIndex] = { label, url };
+    reportSave('studyStatus', 'Link saved.', store(keys.study, entries));
+    resetStudyForm();
+    renderStudy();
+    $('studyName').focus();
+  });
+
+  on('studyCancel', 'click', () => {
+    resetStudyForm();
+    say('studyStatus');
+    $('studyName').focus();
+  });
+
+  // Deadlines, rather than interval counts, survive throttling and reloads.
+  const duration = mode => settings[mode] * 60;
+  function loadFocus() {
+    const data = read(keys.focus) || {};
+    const mode = data.mode === 'break' ? 'break' : 'work';
+    const endAt = Number.isFinite(data.endAt) && data.endAt > 0 ? data.endAt : 0;
+    return {
+      mode,
+      endAt: data.running === true ? endAt : 0,
+      remaining: boundedInt(data.remaining, 1, duration(mode), duration(mode)),
+      completed: boundedInt(data.completed, 0, Number.MAX_SAFE_INTEGER, 0)
+    };
+  }
+
+  let focus = loadFocus();
+  const focusLeft = () => focus.endAt ? Math.max(0, Math.ceil((focus.endAt - Date.now()) / 1000)) : focus.remaining;
+  const persistFocus = () => store(keys.focus, { ...focus, running: focus.endAt > 0 });
+  let shownFocusTime = null;
 
   function renderFocus() {
-    $('#focusTime').textContent = fmt(focus.remaining);
-    $('#focusLabel').textContent = focus.mode === 'work' ? 'Focus' : 'Break';
-    $('#focusStart').textContent = focus.running ? 'Pause' : 'Start';
-    const visible = !$('#view-focus').hidden;
-    document.title = visible
-      ? fmt(focus.remaining) + ' · ' + (focus.mode === 'work' ? 'Focus' : 'Break')
-      : 'NFC Hub';
+    const left = focusLeft();
+    const label = focus.mode === 'work' ? 'Focus' : 'Break';
+    const time = formatTime(left);
+    if (shownFocusTime !== time) $('focusTime').textContent = time;
+    shownFocusTime = time;
+    $('focusLabel').textContent = label;
+    $('focusStart').textContent = focus.endAt ? 'Pause' : 'Start';
+    $('focusProgress').max = duration(focus.mode);
+    $('focusProgress').value = Math.max(0, duration(focus.mode) - left);
+    $('focusCount').textContent = focus.completed + (focus.completed === 1 ? ' focus block completed' : ' focus blocks completed');
+    $('homeFocus').textContent = focus.endAt ? label + ' · ' + time : 'Focus and break timer';
+    document.title = !$('view-focus').hidden && focus.endAt ? time + ' · ' + label : 'NFC Hub';
   }
 
-  function completeFocus() {
-    focus.running = false;
+  function renderFocusSettings() {
+    $('workMinutes').value = settings.work;
+    $('breakMinutes').value = settings.break;
+    $('playlistUrl').value = settings.playlist;
+    $('focusSound').checked = settings.focusSound;
+    $('playlistLink').hidden = !settings.playlist;
+    if (settings.playlist) $('playlistLink').href = settings.playlist;
+    else $('playlistLink').removeAttribute('href');
+  }
+
+  function nextPhase(finished, notify) {
     const wasWork = focus.mode === 'work';
     focus.mode = wasWork ? 'break' : 'work';
+    focus.endAt = 0;
     focus.remaining = duration(focus.mode);
-    persistFocus();
+    if (finished && wasWork) focus.completed++;
+    const persisted = persistFocus();
     renderFocus();
-    $('#focusMsg').textContent = wasWork
-      ? 'Focus block done — take a 5 minute break.'
-      : 'Break over — back to focus.';
-    chime();
-    if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
-  }
-
-  function focusTick() {
-    if (!focus.running) return;
-    const left = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
-    if (left !== focus.remaining) {
-      focus.remaining = left;
-      if (left === 0) { completeFocus(); return; }
-      persistFocus();
-      renderFocus();
-    }
-  }
-
-  $('#focusStart').addEventListener('click', () => {
-    if (focus.running) {
-      focus.remaining = Math.max(0, Math.round((focus.endAt - Date.now()) / 1000));
-      focus.running = false;
+    if (finished) {
+      const message = wasWork ? 'Focus complete. Your break is ready.' : 'Break complete. Your next focus block is ready.';
+      reportSave('focusMsg', message, persisted);
+      if (notify && !document.hidden && call.state === 'idle' && settings.focusSound) {
+        [660, 880, 1100].forEach((frequency, index) => tone(frequency, index * 0.16, 0.25, 0.12));
+      }
     } else {
-      if (focus.remaining <= 0) focus.remaining = duration(focus.mode);
-      focus.endAt = Date.now() + focus.remaining * 1000;
-      focus.running = true;
-      ensureAudio();
+      reportSave('focusMsg', 'Skipped to ' + (wasWork ? 'break.' : 'focus.'), persisted);
     }
-    persistFocus();
+  }
+
+  function tickFocus(notify = true) {
+    if (!focus.endAt) return;
+    if (focusLeft() > 0) {
+      if ($('focusTime').textContent !== formatTime(focusLeft())) renderFocus();
+      return;
+    }
+    // A different tab may already have saved the next phase.
+    const saved = loadFocus();
+    if (saved.endAt !== focus.endAt) {
+      focus = saved;
+      renderFocus();
+      return;
+    }
+    nextPhase(true, notify);
+  }
+
+  on('focusStart', 'click', () => {
+    tickFocus(false);
+    if (focus.endAt) {
+      focus.remaining = Math.max(1, focusLeft());
+      focus.endAt = 0;
+    } else {
+      if (settings.focusSound) unlockAudio();
+      focus.endAt = Date.now() + focus.remaining * 1000;
+    }
+    reportSave('focusMsg', focus.endAt ? 'Timer running.' : 'Timer paused.', persistFocus());
     renderFocus();
-    $('#focusMsg').textContent = '';
   });
 
-  $('#focusReset').addEventListener('click', () => {
-    focus.running = false;
+  on('focusReset', 'click', () => {
+    focus.endAt = 0;
     focus.remaining = duration(focus.mode);
-    persistFocus();
+    reportSave('focusMsg', 'Timer reset.', persistFocus());
     renderFocus();
-    $('#focusMsg').textContent = '';
   });
 
-  setInterval(focusTick, 250);
+  on('focusSkip', 'click', () => nextPhase(false, false));
 
-  /* ---------------- fake call ---------------- */
-  const call = { state: 'idle', ringTimer: null, vibTimer: null, callTimer: null, start: 0 };
-  let countdownTimer = null;
-  let countdownLeft = 0;
+  on('focusForm', 'submit', event => {
+    event.preventDefault();
+    const playlist = $('playlistUrl').value.trim();
+    if (playlist && !httpsLink(playlist)) {
+      say('focusSettingsStatus', 'Enter a complete HTTPS playlist address.', true);
+      $('playlistUrl').focus();
+      return;
+    }
+    const work = boundedInt($('workMinutes').valueAsNumber, 1, 120, null);
+    const pause = boundedInt($('breakMinutes').valueAsNumber, 1, 60, null);
+    if (work === null || pause === null) {
+      say('focusSettingsStatus', 'Enter whole minutes in the ranges shown by the fields.', true);
+      return;
+    }
+    const oldDuration = duration(focus.mode);
+    const saved = saveSettings({ work, break: pause, playlist: httpsLink(playlist), focusSound: $('focusSound').checked });
+    let timerSaved = true;
+    if (oldDuration !== duration(focus.mode)) {
+      focus.endAt = 0;
+      focus.remaining = duration(focus.mode);
+      timerSaved = persistFocus();
+      say('focusMsg', 'Timer reset to the new duration.');
+    }
+    renderFocusSettings();
+    renderFocus();
+    reportSave('focusSettingsStatus', 'Settings saved.', saved && timerSaved);
+  });
+
+  const entryUrl = new URL(location.href);
+  let callerOverride = shortText(entryUrl.searchParams.get('caller'), 60);
+  if (entryUrl.searchParams.has('caller')) {
+    entryUrl.searchParams.delete('caller');
+    history.replaceState(null, '', entryUrl);
+  }
+
+  const call = {
+    state: 'idle', deadline: 0, ringEnd: 0, started: 0,
+    contact: defaults.caller, sound: defaults.ringtone, vibrate: false, ringLoop: 0
+  };
+  const ringVoices = new Set();
+  const dialVoices = new Set();
   let wakeLock = null;
+  let wakePending = false;
+
+  function stopVoices(voices) {
+    for (const node of voices) {
+      try { node.stop(); } catch {}
+    }
+    voices.clear();
+  }
 
   async function holdScreen() {
+    if (!navigator.wakeLock || wakeLock || wakePending || document.hidden) return;
+    wakePending = true;
     try {
-      if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-    } catch (e) {}
+      const lock = await navigator.wakeLock.request('screen');
+      if (call.state === 'idle' || document.hidden) await lock.release();
+      else {
+        wakeLock = lock;
+        lock.addEventListener('release', () => {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }
+    } catch {
+      // Screen locking remains under the user's control.
+    } finally {
+      wakePending = false;
+    }
   }
+
   function releaseScreen() {
-    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    const lock = wakeLock;
+    wakeLock = null;
+    if (lock) lock.release().catch(() => {});
   }
 
-  function startRingtone() {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const burst = () => {
-      const t = ctx.currentTime;
-      [440, 480].forEach(freq => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.value = freq;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
-        g.gain.setValueAtTime(0.12, t + 0.85);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
-        o.connect(g).connect(ctx.destination);
-        o.start(t);
-        o.stop(t + 1.05);
-      });
-    };
-    burst();
-    call.ringTimer = setInterval(burst, 2200);
+  function ringBurst() {
+    if (call.sound === 'pulse') {
+      for (const start of [0, 0.34]) {
+        tone(440, start, 0.28, 0.10, ringVoices);
+        tone(587, start, 0.28, 0.05, ringVoices);
+      }
+    }
+    if (call.sound === 'chime') {
+      [659, 784, 988, 784].forEach((frequency, step) => tone(frequency, step * 0.14, 0.29, 0.15, ringVoices));
+    }
+    if (call.vibrate && hasVibration) navigator.vibrate([260, 120, 260]);
   }
 
-  function stopRingtone() {
-    if (call.ringTimer) { clearInterval(call.ringTimer); call.ringTimer = null; }
+  function startRinging() {
+    if (call.ringLoop || document.hidden || (call.sound === 'silent' && !call.vibrate)) return;
+    ringBurst();
+    call.ringLoop = setInterval(ringBurst, 2150);
   }
 
-  function startVibration() {
-    if (!navigator.vibrate) return;
-    const buzz = () => navigator.vibrate([700, 400, 700]);
-    buzz();
-    call.vibTimer = setInterval(buzz, 2200);
+  function stopRinging() {
+    clearInterval(call.ringLoop);
+    call.ringLoop = 0;
+    stopVoices(ringVoices);
+    if (call.vibrate && hasVibration) navigator.vibrate(0);
   }
 
-  function stopVibration() {
-    if (call.vibTimer) { clearInterval(call.vibTimer); call.vibTimer = null; }
-    if (navigator.vibrate) navigator.vibrate(0);
+  function renderCallSettings() {
+    $('callContact').value = callerOverride || settings.caller;
+    $('ringtone').value = settings.ringtone;
+    $('callDelay').value = settings.delay;
+    $('vibrationOption').hidden = !hasVibration;
+    $('callVibrate').checked = settings.vibrate;
+  }
+
+  function renderSchedule() {
+    const armed = call.state === 'armed';
+    $('ringLater').disabled = armed;
+    $('cancelCall').hidden = !armed;
+    $('callCountdown').hidden = !armed;
+    if (armed) $('callCountdown').textContent = 'Ringing in ' + formatTime(Math.ceil((call.deadline - Date.now()) / 1000));
   }
 
   function ringNow() {
-    if (call.state !== 'idle') return;
-    $('#callMsg').textContent = '';
     call.state = 'ringing';
-    $('#callOverlay').hidden = false;
-    $('#incomingActions').hidden = false;
-    $('#connectedActions').hidden = true;
-    $('#callStatus').textContent = 'Incoming call';
+    call.ringEnd = Date.now() + 30000;
+    renderSchedule();
+    $('callerName').textContent = call.contact;
+    $('callerInitials').textContent = call.contact.split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase();
+    $('callState').textContent = 'Simulated incoming call';
+    $('callElapsed').hidden = true;
+    $('incomingActions').hidden = false;
+    $('connectedActions').hidden = true;
+    $('callOverlay').showModal();
     document.body.classList.add('locked');
-    startRingtone();
-    startVibration();
+    $('acceptBtn').focus({ preventScroll: true });
+    startRinging();
     holdScreen();
   }
 
-  function acceptCall() {
-    if (call.state !== 'ringing') return;
-    stopRingtone();
-    stopVibration();
-    call.state = 'connected';
-    call.start = Date.now();
-    $('#incomingActions').hidden = true;
-    $('#connectedActions').hidden = false;
-    $('#callStatus').textContent = '00:00';
-    if (call.callTimer) clearInterval(call.callTimer);
-    call.callTimer = setInterval(() => {
-      const s = Math.floor((Date.now() - call.start) / 1000);
-      $('#callStatus').textContent =
-        String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-    }, 500);
-  }
-
-  function endCall() {
-    stopRingtone();
-    stopVibration();
+  function endCall(message = '') {
+    const wasVisible = $('callOverlay').open;
+    stopRinging();
+    stopVoices(dialVoices);
     releaseScreen();
-    if (call.callTimer) { clearInterval(call.callTimer); call.callTimer = null; }
     call.state = 'idle';
-    $('#callOverlay').hidden = true;
-    $('#callStatus').textContent = 'Incoming call';
-    $('#incomingActions').hidden = false;
-    $('#connectedActions').hidden = true;
-    $('#muteBtn').textContent = 'Mute';
-    $('#muteBtn').classList.remove('on');
-    $('#speakerBtn').textContent = 'Speaker';
-    $('#speakerBtn').classList.remove('on');
+    call.deadline = 0;
+    if (wasVisible) $('callOverlay').close();
     document.body.classList.remove('locked');
+    $('dial').hidden = true;
+    $('dialDigits').textContent = '';
+    $('keypadBtn').setAttribute('aria-expanded', 'false');
+    renderSchedule();
+    if (message) say('callMsg', message);
+    if (wasVisible && !$('view-call').hidden) $('ringNow').focus({ preventScroll: true });
   }
 
-  function scheduleRing(seconds) {
-    const btn = $('#ringLater');
-    if (countdownTimer) {
-      clearInterval(countdownTimer);
-      countdownTimer = null;
-      btn.textContent = 'Ring in 10s';
-      $('#callMsg').textContent = 'Cancelled.';
+  function tickCall() {
+    if (call.state === 'armed') {
+      if (Date.now() >= call.deadline) {
+        if (Date.now() - call.deadline >= 30000) endCall('The scheduled call was missed.');
+        else if (!document.hidden) ringNow();
+      } else {
+        renderSchedule();
+      }
+    } else if (call.state === 'ringing' && Date.now() >= call.ringEnd) {
+      endCall('Missed call.');
+    } else if (call.state === 'connected') {
+      $('callElapsed').textContent = formatTime((Date.now() - call.started) / 1000);
+    }
+  }
+
+  on('callForm', 'submit', event => {
+    event.preventDefault();
+    const contact = shortText($('callContact').value, 60);
+    if (!contact) {
+      say('callMsg', 'Enter a caller name.', true);
+      $('callContact').focus();
       return;
     }
-    if (call.state !== 'idle') return;
-    ensureAudio();
-    countdownLeft = seconds;
-    btn.textContent = 'Cancel (' + countdownLeft + ')';
-    $('#callMsg').textContent = 'Keep this tab open.';
-    countdownTimer = setInterval(() => {
-      countdownLeft -= 1;
-      if (countdownLeft <= 0) {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-        btn.textContent = 'Ring in 10s';
-        $('#callMsg').textContent = '';
-        ringNow();
-      } else {
-        btn.textContent = 'Cancel (' + countdownLeft + ')';
+    if (call.state !== 'idle' && call.state !== 'armed') return;
+    const scheduled = event.submitter?.id === 'ringLater';
+    const changes = {
+      caller: contact, ringtone: $('ringtone').value, delay: Number($('callDelay').value),
+      vibrate: hasVibration && $('callVibrate').checked
+    };
+    callerOverride = '';
+    const persisted = saveSettings(changes);
+    call.contact = settings.caller;
+    call.sound = settings.ringtone;
+    call.vibrate = settings.vibrate;
+    unlockAudio();
+    say('callMsg', persisted ? '' : 'Caller settings will only last for this tab.', !persisted);
+    if (scheduled) {
+      call.state = 'armed';
+      call.deadline = Date.now() + settings.delay * 1000;
+      renderSchedule();
+      holdScreen();
+    } else {
+      ringNow();
+    }
+  });
+
+  on('cancelCall', 'click', () => {
+    endCall('Scheduled call cancelled.');
+    $('ringLater').focus();
+  });
+  on('declineBtn', 'click', () => endCall('Call declined.'));
+  on('endBtn', 'click', () => endCall('Call ended.'));
+  on('callOverlay', 'cancel', event => {
+    event.preventDefault();
+    endCall('Call dismissed.');
+  });
+  on('acceptBtn', 'click', () => {
+    if (call.state !== 'ringing') return;
+    stopRinging();
+    unlockAudio();
+    call.state = 'connected';
+    call.started = Date.now();
+    $('incomingActions').hidden = true;
+    $('connectedActions').hidden = false;
+    $('callState').textContent = 'Connected · simulation';
+    $('callElapsed').textContent = '00:00';
+    $('callElapsed').hidden = false;
+    $('keypadBtn').focus({ preventScroll: true });
+  });
+
+  on('keypadBtn', 'click', () => {
+    $('dial').hidden = !$('dial').hidden;
+    $('keypadBtn').setAttribute('aria-expanded', String(!$('dial').hidden));
+    if (!$('dial').hidden) $('dialKeys').firstElementChild.focus();
+  });
+
+  const digits = '123456789*0#';
+  for (const digit of digits) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = digit;
+    button.dataset.digit = digit;
+    $('dialKeys').append(button);
+  }
+
+  on('dialKeys', 'click', event => {
+    const digit = event.target.closest('button[data-digit]')?.dataset.digit;
+    if (!digit || call.state !== 'connected') return;
+    const index = digits.indexOf(digit);
+    $('dialDigits').textContent = ($('dialDigits').textContent + digit).slice(-18);
+    if (call.sound !== 'silent') {
+      stopVoices(dialVoices);
+      tone([697, 770, 852, 941][Math.floor(index / 3)], 0, 0.15, 0.065, dialVoices);
+      tone([1209, 1336, 1477][index % 3], 0, 0.15, 0.065, dialVoices);
+    }
+  });
+
+  on('expireParking', 'change', () => {
+    const saved = saveSettings({ expireParking: $('expireParking').checked });
+    renderParking(true);
+    reportSave('privacyStatus', $('expireParking').checked ? '24-hour parking expiration enabled.' : 'Parking expiration disabled.', saved);
+  });
+
+  function showErasePrompt(show) {
+    $('eraseConfirm').hidden = !show;
+    $('requestErase').hidden = show;
+    $(show ? 'cancelErase' : 'requestErase').focus();
+  }
+
+  on('requestErase', 'click', () => showErasePrompt(true));
+  on('cancelErase', 'click', () => showErasePrompt(false));
+  on('eraseAll', 'click', () => {
+    invalidateParking();
+    const results = Object.values(keys).map(forget);
+    endCall();
+    callerOverride = '';
+    settings = loadSettings();
+    focus = loadFocus();
+    resetStudyForm();
+    renderAll();
+    for (const id of ['callMsg', 'focusMsg', 'focusSettingsStatus', 'parkingStatus', 'studyStatus']) say(id);
+    const cleared = results.every(Boolean);
+    say('privacyStatus', cleared ? 'Hub data cleared from this browser.' : 'Browser storage blocked deletion. Clear this site’s data in browser settings.', !cleared);
+    showErasePrompt(false);
+  });
+
+  function renderAll() {
+    $('expireParking').checked = settings.expireParking;
+    renderParking(true);
+    renderStudy();
+    renderFocusSettings();
+    renderFocus();
+    renderCallSettings();
+  }
+
+  function showRoute(moveFocus = false) {
+    const hash = location.hash.slice(1);
+    const route = routes.has(hash) ? hash : 'home';
+    if (moveFocus && $('callOverlay').open) endCall('Call dismissed.');
+    document.querySelectorAll('.view').forEach(view => { view.hidden = view.id !== 'view-' + route; });
+    if (route === 'parking' || route === 'home') renderParking(true);
+    renderFocus();
+    if (moveFocus) {
+      const heading = $('view-' + route).querySelector('h1');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  window.addEventListener('hashchange', () => showRoute(true));
+  window.addEventListener('storage', event => {
+    if (event.key !== null && !Object.values(keys).includes(event.key)) return;
+    if (event.key === null || event.key === keys.parking) {
+      if (event.newValue === null) invalidateParking();
+      renderParking(document.activeElement !== $('parkingNote'));
+    }
+    if (event.key === null || event.key === keys.study) {
+      if (editIndex >= 0) {
+        resetStudyForm();
+        say('studyStatus', 'Links changed in another tab. Reopen the link to edit it.');
       }
-    }, 1000);
-  }
-
-  function renderCallLabels() {
-    $('#callerPreview').textContent = CALLER_NAME;
-    $('#callerName').textContent = CALLER_NAME;
-  }
-
-  $('#ringNow').addEventListener('click', () => { $('#callMsg').textContent = ''; ringNow(); });
-  $('#ringLater').addEventListener('click', () => scheduleRing(10));
-  $('#acceptBtn').addEventListener('click', acceptCall);
-  $('#declineBtn').addEventListener('click', endCall);
-  $('#endBtn').addEventListener('click', endCall);
-
-  $('#muteBtn').addEventListener('click', () => {
-    const on = $('#muteBtn').classList.toggle('on');
-    $('#muteBtn').textContent = on ? 'Muted' : 'Mute';
-  });
-  $('#speakerBtn').addEventListener('click', () => {
-    const on = $('#speakerBtn').classList.toggle('on');
-    $('#speakerBtn').textContent = on ? 'Speaker on' : 'Speaker';
+      renderStudy();
+    }
+    if (event.key === null || event.key === keys.settings) {
+      settings = loadSettings();
+      $('expireParking').checked = settings.expireParking;
+      renderCallSettings();
+      renderFocusSettings();
+      renderParking(document.activeElement !== $('parkingNote'));
+    }
+    if (event.key === null || event.key === keys.focus || event.key === keys.settings) {
+      focus = loadFocus();
+      tickFocus(false);
+      renderFocus();
+    }
   });
 
-  /* ---------------- init ---------------- */
-  loadFocus();
-  renderStudy();
-  renderParking();
-  renderCallLabels();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopRinging();
+      releaseScreen();
+      return;
+    }
+    tickFocus(false);
+    tickCall();
+    if (call.state === 'ringing') startRinging();
+    if (call.state !== 'idle') holdScreen();
+    renderParking(document.activeElement !== $('parkingNote'));
+  });
+  window.addEventListener('pageshow', () => tickFocus(false));
+  setInterval(() => {
+    tickFocus();
+    tickCall();
+  }, 250);
 
-  const playlist = $('#playlistLink');
-  if (PLAYLIST_URL && !PLAYLIST_URL.includes('REPLACE_ME')) {
-    playlist.href = PLAYLIST_URL;
-    playlist.hidden = false;
-  }
-
-  const initial = location.hash.replace('#', '');
-  showView(VIEWS.includes(initial) ? initial : 'home');
+  renderAll();
+  tickFocus(false);
+  showRoute();
 })();
 </script>
 </body>
