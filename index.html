@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-caODTusOJNxaBFC1wl6YeCky2K2luvU7yA6evCHPz28='; style-src 'sha256-Zb/zczV9K5j1gSloThgDTf9hQgWah9dtGgdIPRqN1bc='; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JqHTwm7b2B3yQuEg8h562UiNCf+gh5rQwPJ18VOG+LA='; style-src 'sha256-C8Lzm13vD/gFV38So9W1dVDrv5khr19HqeB5KMt7A+c='; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
@@ -209,6 +209,18 @@ summary { min-height: 28px; font-weight: 650 }
   .call-overlay[open] .call-identity { animation: call-appear .23s cubic-bezier(.15,.8,.25,1) }
   @keyframes call-appear { from { opacity: .7; transform: translateY(7px) } }
 }
+
+.checklist-icon::before { width: 16px; height: 20px; border: 2px solid; border-radius: 3px }
+.checklist-icon::after { width: 9px; height: 5px; border: solid; border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -1px }
+.tag-icon::before { width: 17px; height: 19px; border: 2px solid; border-radius: 3px 8px 3px 3px; rotate: 40deg }
+.tag-icon::after { width: 4px; height: 4px; border: 1.5px solid; border-radius: 50%; translate: 3px -4px }
+.checklist { list-style: none; margin: 8px 0 12px; padding: 0 }
+.checklist li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-block-end: 1px solid var(--line) }
+.checklist label { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.checklist label:has(input:checked) span { color: var(--muted); text-decoration: line-through }
+.checklist .btn { flex: none }
+.meter-clock { font-size: 2.25rem; font-variant-numeric: tabular-nums; line-height: 1.2; margin-block-start: 12px }
+@media (max-width: 390px) { .tag-fields { grid-template-columns: 1fr } }
 </style>
 </head>
 <body>
@@ -216,7 +228,7 @@ summary { min-height: 28px; font-weight: 650 }
   <section class="view" id="view-home" aria-labelledby="home-title">
     <header>
       <h1 id="home-title">NFC Hub</h1>
-      <p class="sub">Save your spot, study, focus, or stage a call.</p>
+      <p class="sub">Open a tool or set up what your NFC tag does.</p>
     </header>
     <nav class="tools" aria-label="Tools">
       <a class="tool" href="#parking">
@@ -237,6 +249,16 @@ summary { min-height: 28px; font-weight: 650 }
       <a class="tool" href="#call">
         <span class="tool-icon phone-icon" aria-hidden="true"></span>
         <span><strong>Fake Call</strong><small>Simulate an incoming call</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+      <a class="tool" href="#checklist/leave">
+        <span class="tool-icon checklist-icon" aria-hidden="true"></span>
+        <span><strong>Checklists</strong><small>Leave home, pack a bag, or make your own</small></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </a>
+      <a class="tool" href="#tags">
+        <span class="tool-icon tag-icon" aria-hidden="true"></span>
+        <span><strong>Tag Studio</strong><small>Assign tap destinations and make Flipper files</small></span>
         <span class="chevron" aria-hidden="true"></span>
       </a>
     </nav>
@@ -274,6 +296,21 @@ summary { min-height: 28px; font-weight: 650 }
       <div id="parkingPhoto" hidden></div>
       <button id="removePhoto" class="btn block" type="button" hidden>Remove photo</button>
     </div>
+    <details id="meterPanel" class="panel">
+      <summary>Parking meter</summary>
+      <form id="meterForm" class="form-grid">
+        <label for="meterMinutes">Minutes remaining</label>
+        <input id="meterMinutes" type="number" min="1" max="1440" value="60" required inputmode="numeric">
+        <div class="actions">
+          <button class="btn primary" id="startMeter" type="submit">Start meter</button>
+          <button class="btn" id="clearMeter" type="button" hidden>Clear meter</button>
+        </div>
+      </form>
+      <p class="meter-clock" id="meterTime" role="timer" aria-label="Parking meter time remaining" hidden></p>
+      <p class="sub" id="meterEnd" hidden></p>
+      <p class="status" id="meterStatus" role="status"></p>
+      <p class="sub">The countdown catches up when you return. Set a phone alarm if you need a background alert.</p>
+    </details>
     <button id="clearParking" class="btn danger block" type="button" hidden>Clear parking data</button>
   </section>
 
@@ -355,6 +392,76 @@ summary { min-height: 28px; font-weight: 650 }
     <p class="note">Keep this tab visible and your phone unlocked. This is a simulated call.</p>
   </section>
 
+  <section class="view" id="view-checklist" aria-labelledby="checklist-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="checklist-title">Checklists</h1><p class="sub">Pick a list and check off what you need before you go.</p></header>
+    <label for="checklistSelect">List</label>
+    <select id="checklistSelect">
+      <option value="leave">Leave home</option>
+      <option value="pack">Pack for study</option>
+      <option value="custom">My list</option>
+    </select>
+    <div class="panel">
+      <p id="checkProgress" class="sub" role="status"></p>
+      <progress id="checkBar" value="0" max="1" aria-label="Checklist progress"></progress>
+      <ul id="checkItems" class="checklist"></ul>
+      <button id="resetChecks" class="btn block" type="button" disabled>Uncheck all</button>
+    </div>
+    <form id="checkForm" class="panel form-grid">
+      <label for="checkText">Add an item</label>
+      <input id="checkText" type="text" maxlength="80" required placeholder="Water bottle">
+      <button class="btn primary block" type="submit">Add item</button>
+      <p class="status" id="checkStatus" role="status"></p>
+    </form>
+  </section>
+
+  <section class="view" id="view-tags" aria-labelledby="tags-title" hidden>
+    <a class="back" href="#home">‹ Hub</a>
+    <header><h1 id="tags-title">Tag Studio</h1><p class="sub">Choose what a tap opens and make tags for the places you use them.</p></header>
+    <form id="tagAssign" class="panel form-grid">
+      <h2>Assign a reusable tag</h2>
+      <div class="fields tag-fields">
+        <label>Tag
+          <select id="tagSlot">
+            <option value="main">Existing hub tag</option>
+            <option value="car">Car tag</option>
+            <option value="desk">Desk tag</option>
+            <option value="door">Door tag</option>
+          </select>
+        </label>
+        <label>Opens on this browser
+          <select id="tagDestination"></select>
+        </label>
+      </div>
+      <button class="btn primary block" type="submit">Save tap destination</button>
+      <p class="sub">The existing hub tag can open a different tool on this phone without being rewritten. Reusable links use their default destination on other browsers.</p>
+      <p class="status" id="tagStatus" role="status"></p>
+    </form>
+    <div class="panel form-grid">
+      <h2>Program a tag</h2>
+      <label for="tagLinkKind">Link to write</label>
+      <select id="tagLinkKind">
+        <optgroup label="Reusable links">
+          <option value="">Existing hub tag</option>
+          <option value="tag/car">Car tag</option>
+          <option value="tag/desk">Desk tag</option>
+          <option value="tag/door">Door tag</option>
+        </optgroup>
+        <optgroup label="Direct links" id="directTagLinks"></optgroup>
+      </select>
+      <label for="tagUrl">Tag URL</label>
+      <input id="tagUrl" type="url" readonly spellcheck="false">
+      <p class="sub" id="tagLinkHint"></p>
+      <div class="actions">
+        <button id="copyTag" class="btn" type="button">Copy URL</button>
+        <a id="previewTag" class="btn">Try this link</a>
+      </div>
+      <button id="downloadTag" class="btn block" type="button">Download Flipper .nfc</button>
+      <p class="sub">For an unlocked NTAG216, upload the file to the Flipper’s NFC folder and use <strong>NFC → Saved → Write</strong>. You can also write the URL with an NFC phone app.</p>
+      <p class="status" id="tagFileStatus" role="status"></p>
+    </div>
+  </section>
+
   <section class="view" id="view-privacy" aria-labelledby="privacy-title" hidden>
     <a class="back" href="#home">‹ Hub</a>
     <header><h1 id="privacy-title">Privacy &amp; device data</h1><p class="sub">Manage what this browser keeps.</p></header>
@@ -368,7 +475,7 @@ summary { min-height: 28px; font-weight: 650 }
       <p class="sub">The hub stores your notes, photos, and settings in this browser. The GitHub Pages address is public. The hub contains no analytics or third-party scripts.</p>
       <button id="requestErase" class="btn danger block" type="button">Clear all hub data</button>
       <div id="eraseConfirm" class="form-grid" hidden>
-        <p class="sub">This clears parking, study links, timer history, and preferences in this browser.</p>
+        <p class="sub">This clears parking, study links, timer history, checklists, and tag preferences in this browser.</p>
         <div class="actions">
           <button id="eraseAll" class="btn danger" type="button">Confirm clear</button>
           <button id="cancelErase" class="btn" type="button">Keep my data</button>
@@ -413,14 +520,16 @@ summary { min-height: 28px; font-weight: 650 }
     parking: 'nfchub.parking.v1',
     focus: 'nfchub.focus.v1',
     study: 'nfchub.study.v1',
-    settings: 'nfchub.settings.v1'
+    settings: 'nfchub.settings.v1',
+    checklists: 'nfchub.checklists.v1',
+    tags: 'nfchub.tags.v1'
   };
   const session = new Map();
   const defaults = {
     work: 25, break: 5, playlist: '', focusSound: true,
     caller: 'Mom', ringtone: 'pulse', delay: 10, vibrate: false, expireParking: false
   };
-  const routes = new Set(['home', 'parking', 'study', 'focus', 'call', 'privacy']);
+  const routes = new Set(['home', 'parking', 'study', 'focus', 'call', 'privacy', 'checklist', 'tags']);
   const day = 24 * 60 * 60 * 1000;
   const hasVibration = typeof navigator.vibrate === 'function';
 
@@ -590,15 +699,16 @@ summary { min-height: 28px; font-weight: 650 }
       photoSlot.replaceChildren();
     }
     if (refreshNote) $('parkingNote').value = shortText(data.note, 240);
-    $('clearParking').hidden = !(pin || photo || data.note);
+    setMeterDeadline(data.meterUntil);
+    $('clearParking').hidden = !(pin || photo || data.note || meterDeadline);
     $('homeParking').textContent = pin ? 'Location saved' : photo || data.note ? 'Parking details saved' : 'Save a pin, photo, or note';
   }
 
-  function saveParking(changes, message) {
+  function saveParking(changes, message, statusId = 'parkingStatus') {
     const updated = { ...getParking(), ...changes, updatedAt: Date.now() };
     const persisted = store(keys.parking, updated);
     renderParking();
-    reportSave('parkingStatus', message, persisted);
+    reportSave(statusId, message, persisted);
   }
 
   on('savePin', 'click', () => {
@@ -710,8 +820,49 @@ summary { min-height: 28px; font-weight: 650 }
     invalidateParking();
     const cleared = forget(keys.parking);
     renderParking(true);
+    say('meterStatus');
     say('parkingStatus', cleared ? 'Parking data cleared.' : 'Browser storage blocked the deletion. Clear this site’s data in your browser.', !cleared);
     $('savePin').focus();
+  });
+
+  let meterDeadline = 0;
+
+  function renderMeter() {
+    if (!meterDeadline) return;
+    const seconds = Math.max(0, Math.ceil((meterDeadline - Date.now()) / 1000));
+    const hours = Math.floor(seconds / 3600);
+    const time = seconds ? (hours ? hours + ':' + formatTime(seconds % 3600) : formatTime(seconds)) : 'Expired';
+    if ($('meterTime').textContent !== time) $('meterTime').textContent = time;
+  }
+
+  function setMeterDeadline(value) {
+    meterDeadline = Number.isFinite(value) && value > 0 && value < 8.64e15 ? value : 0;
+    const present = meterDeadline > 0;
+    $('meterTime').hidden = !present;
+    $('meterEnd').hidden = !present;
+    $('clearMeter').hidden = !present;
+    $('startMeter').textContent = present ? 'Restart meter' : 'Start meter';
+    if (present) {
+      $('meterEnd').textContent = 'Meter ends ' + new Date(meterDeadline).toLocaleString([], {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+      });
+    }
+    renderMeter();
+  }
+
+  on('meterForm', 'submit', event => {
+    event.preventDefault();
+    const minutes = boundedInt($('meterMinutes').valueAsNumber, 1, 1440, null);
+    if (minutes === null) {
+      say('meterStatus', 'Enter between 1 and 1,440 minutes.', true);
+      return;
+    }
+    saveParking({ meterUntil: Date.now() + minutes * 60000 }, 'Meter started.', 'meterStatus');
+  });
+
+  on('clearMeter', 'click', () => {
+    saveParking({ meterUntil: 0 }, 'Meter cleared.', 'meterStatus');
+    $('meterMinutes').focus();
   });
 
   // The original study list had placeholders. Real links are added on the device.
@@ -1164,6 +1315,242 @@ summary { min-height: 28px; font-weight: 650 }
     }
   });
 
+  // Checklist progress and tag assignments stay on this browser.
+  const checklistTemplates = {
+    leave: ['Keys', 'Wallet', 'Phone', 'Water bottle'],
+    pack: ['Laptop', 'Charger', 'Notebook', 'Headphones'],
+    custom: []
+  };
+  const tagDefaults = { main: 'home', car: 'parking', desk: 'focus', door: 'checklist/leave' };
+  const tagDestinations = {
+    home: 'Hub menu', parking: 'Parking Spot', meter: 'Parking meter',
+    study: 'Study Hub', focus: 'Focus Mode', call: 'Fake Call',
+    'checklist/leave': 'Leave home checklist',
+    'checklist/pack': 'Pack for study checklist',
+    'checklist/custom': 'My checklist'
+  };
+  const tagSite = 'https://dim-tech1.github.io/nfc-hub/';
+  let checklistId = 'leave';
+
+  function hasEntry(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  function checkedItems() {
+    const saved = read(keys.checklists);
+    const items = saved?.[checklistId];
+    if (!Array.isArray(items)) {
+      return checklistTemplates[checklistId].map(text => ({ text, done: false }));
+    }
+    return items.slice(0, 24).flatMap(item => {
+      const text = shortText(item?.text, 80);
+      return text ? [{ text, done: item.done === true }] : [];
+    });
+  }
+
+  function saveChecklist(items, message) {
+    const saved = read(keys.checklists);
+    const entries = Object.fromEntries(Object.keys(checklistTemplates)
+      .filter(id => Array.isArray(saved?.[id])).map(id => [id, saved[id]]));
+    reportSave('checkStatus', message, store(keys.checklists, { ...entries, [checklistId]: items }));
+    updateCheckProgress(items);
+  }
+
+  function updateCheckProgress(items) {
+    const done = items.filter(item => item.done).length;
+    $('checkProgress').textContent = items.length ? done + ' of ' + items.length + ' ready' : 'Add an item to start this list.';
+    $('checkBar').max = Math.max(items.length, 1);
+    $('checkBar').value = done;
+    $('checkBar').hidden = items.length === 0;
+    $('resetChecks').disabled = done === 0;
+  }
+
+  function renderChecklist() {
+    const items = checkedItems();
+    $('checklistSelect').value = checklistId;
+    $('checkItems').replaceChildren(...items.map(({ text, done }, index) => {
+      const row = document.createElement('li');
+      const label = document.createElement('label');
+      label.className = 'check';
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = done;
+      check.dataset.index = index;
+      const title = document.createElement('span');
+      title.textContent = text;
+      label.append(check, title);
+      const remove = document.createElement('button');
+      remove.className = 'btn';
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + text);
+      remove.dataset.index = index;
+      row.append(label, remove);
+      return row;
+    }));
+    updateCheckProgress(items);
+  }
+
+  on('checklistSelect', 'change', () => {
+    checklistId = $('checklistSelect').value;
+    const url = new URL(location.href);
+    url.hash = 'checklist/' + checklistId;
+    history.replaceState(null, '', url);
+    $('checkForm').reset();
+    say('checkStatus');
+    renderChecklist();
+  });
+
+  on('checkItems', 'change', event => {
+    const item = event.target.closest('input[data-index]');
+    if (!item) return;
+    const items = checkedItems();
+    const index = Number(item.dataset.index);
+    if (!items[index]) return;
+    items[index].done = item.checked;
+    saveChecklist(items, 'List updated.');
+  });
+
+  on('checkItems', 'click', event => {
+    const button = event.target.closest('button[data-index]');
+    if (!button) return;
+    const items = checkedItems();
+    const index = Number(button.dataset.index);
+    if (!items[index]) return;
+    items.splice(index, 1);
+    saveChecklist(items, 'Item removed.');
+    renderChecklist();
+    ($('checkItems').querySelectorAll('button')[Math.min(index, items.length - 1)] || $('checkText')).focus();
+  });
+
+  on('resetChecks', 'click', () => {
+    saveChecklist(checkedItems().map(item => ({ ...item, done: false })), 'All items unchecked.');
+    renderChecklist();
+    $('checkItems').querySelector('input')?.focus();
+  });
+
+  on('checkForm', 'submit', event => {
+    event.preventDefault();
+    const text = shortText($('checkText').value, 80);
+    const items = checkedItems();
+    if (!text || items.length >= 24) {
+      say('checkStatus', text ? 'This list is full. Remove an item to add another.' : 'Type an item to add.', true);
+      return;
+    }
+    items.push({ text, done: false });
+    saveChecklist(items, 'Item added.');
+    $('checkForm').reset();
+    renderChecklist();
+    $('checkText').focus();
+  });
+
+  function getTagDestination(slot) {
+    const saved = read(keys.tags);
+    const choice = saved?.[slot];
+    return hasEntry(tagDestinations, choice) ? choice : tagDefaults[slot];
+  }
+
+  function tagLinkDestination(link) {
+    if (!link) return getTagDestination('main');
+    return link.startsWith('tag/') ? getTagDestination(link.slice(4)) : link;
+  }
+
+  function renderTags() {
+    $('tagDestination').value = getTagDestination($('tagSlot').value);
+    const link = $('tagLinkKind').value;
+    $('tagUrl').value = tagSite + (link ? '#' + link : '');
+    $('previewTag').href = '#' + (link || getTagDestination('main'));
+    const destination = tagDestinations[tagLinkDestination(link)];
+    $('tagLinkHint').textContent = 'Opens ' + destination + (link && !link.startsWith('tag/') ? ' on any browser.' : ' on this browser.');
+  }
+
+  for (const [value, label] of Object.entries(tagDestinations)) {
+    $('tagDestination').append(new Option(label, value));
+    $('directTagLinks').append(new Option(label, value));
+  }
+
+  on('tagSlot', 'change', () => {
+    $('tagDestination').value = getTagDestination($('tagSlot').value);
+    say('tagStatus');
+  });
+
+  on('tagAssign', 'submit', event => {
+    event.preventDefault();
+    const slot = $('tagSlot').value;
+    const destination = $('tagDestination').value;
+    if (!hasEntry(tagDefaults, slot) || !hasEntry(tagDestinations, destination)) return;
+    const saved = Object.fromEntries(Object.keys(tagDefaults).map(id => [id, getTagDestination(id)]));
+    reportSave('tagStatus', 'Tap destination saved.', store(keys.tags, { ...saved, [slot]: destination }));
+    renderTags();
+  });
+
+  on('tagLinkKind', 'change', () => {
+    say('tagFileStatus');
+    renderTags();
+  });
+
+  on('copyTag', 'click', async () => {
+    try {
+      await navigator.clipboard.writeText($('tagUrl').value);
+      say('tagFileStatus', 'Tag URL copied.');
+    } catch {
+      $('tagUrl').focus();
+      $('tagUrl').select();
+      say('tagFileStatus', 'The URL is selected. Copy it using your browser.');
+    }
+  });
+
+  function flipperTag(url) {
+    if (!url.startsWith(tagSite)) throw new Error('Unexpected tag URL');
+    const text = new TextEncoder().encode(url.slice('https://'.length));
+    if (text.length > 249) throw new Error('URL is too long for this record');
+    // NFC Forum Type 2 NDEF TLV, one short URI record. 0x04 encodes https://.
+    const record = [0x03, text.length + 5, 0xD1, 1, text.length + 1, 0x55, 0x04, ...text, 0xFE];
+    const uid = crypto.getRandomValues(new Uint8Array(7));
+    uid[0] = 0x04;
+    const pages = new Uint8Array(231 * 4);
+    pages.set(uid.slice(0, 3));
+    pages[3] = uid[0] ^ uid[1] ^ uid[2] ^ 0x88;
+    pages.set(uid.slice(3), 4);
+    pages[8] = uid.slice(3).reduce((sum, byte) => sum ^ byte, 0);
+    pages[9] = 0x48;
+    pages.set([0xE1, 0x10, 0x6D, 0], 12);
+    pages.set(record, 16);
+    // The generated NTAG216 keeps lock bits clear and authentication disabled.
+    pages.set([0, 0, 0, 0xBD, 4, 0, 0, 0xFF, 0, 5, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF], 226 * 4);
+    const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+    const lines = [
+      'Filetype: Flipper NFC device', 'Version: 4', 'Device type: NTAG/Ultralight',
+      'UID: ' + hex(uid), 'ATQA: 00 44', 'SAK: 00', 'Data format version: 2',
+      'NTAG/Ultralight type: NTAG216', 'Signature: ' + hex(new Uint8Array(32)),
+      'Mifare version: 00 04 04 02 01 00 13 03',
+      'Counter 0: 0', 'Tearing 0: 00', 'Counter 1: 0', 'Tearing 1: 00', 'Counter 2: 0', 'Tearing 2: 00',
+      'Pages total: 231', 'Pages read: 231'
+    ];
+    for (let index = 0; index < 231; index++) {
+      lines.push('Page ' + index + ': ' + hex(pages.subarray(index * 4, index * 4 + 4)));
+    }
+    lines.push('Failed authentication attempts: 0');
+    return lines.join('\n') + '\n';
+  }
+
+  on('downloadTag', 'click', () => {
+    try {
+      const name = 'nfc-hub-' + ($('tagLinkKind').value.replaceAll('/', '-') || 'main') + '.nfc';
+      const url = URL.createObjectURL(new Blob([flipperTag($('tagUrl').value)], { type: 'text/plain' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      say('tagFileStatus', 'Flipper file prepared. Open ' + name + ' from your downloads.');
+    } catch {
+      say('tagFileStatus', 'Couldn’t prepare a Flipper file. You can still copy and write the URL.', true);
+    }
+  });
+
   on('expireParking', 'change', () => {
     const saved = saveSettings({ expireParking: $('expireParking').checked });
     renderParking(true);
@@ -1187,7 +1574,7 @@ summary { min-height: 28px; font-weight: 650 }
     focus = loadFocus();
     resetStudyForm();
     renderAll();
-    for (const id of ['callMsg', 'focusMsg', 'focusSettingsStatus', 'parkingStatus', 'studyStatus']) say(id);
+    for (const id of ['callMsg', 'focusMsg', 'focusSettingsStatus', 'parkingStatus', 'meterStatus', 'studyStatus', 'checkStatus', 'tagStatus', 'tagFileStatus']) say(id);
     const cleared = results.every(Boolean);
     say('privacyStatus', cleared ? 'Hub data cleared from this browser.' : 'Browser storage blocked deletion. Clear this site’s data in browser settings.', !cleared);
     showErasePrompt(false);
@@ -1200,11 +1587,30 @@ summary { min-height: 28px; font-weight: 650 }
     renderFocusSettings();
     renderFocus();
     renderCallSettings();
+    renderChecklist();
+    renderTags();
   }
 
   function showRoute(moveFocus = false) {
-    const hash = location.hash.slice(1);
-    const route = routes.has(hash) ? hash : 'home';
+    let target = location.hash.slice(1);
+    if (!target) target = getTagDestination('main');
+    if (target.startsWith('tag/')) {
+      const slot = target.slice(4);
+      target = hasEntry(tagDefaults, slot) ? getTagDestination(slot) : 'home';
+    }
+    const [view, choice] = target.split('/');
+    const route = view === 'meter' ? 'parking' : routes.has(view) ? view : 'home';
+    if (route === 'checklist') {
+      const nextList = hasEntry(checklistTemplates, choice) ? choice : 'leave';
+      if (checklistId !== nextList) {
+        $('checkForm').reset();
+        say('checkStatus');
+      }
+      checklistId = nextList;
+      renderChecklist();
+    }
+    if (view === 'meter') $('meterPanel').open = true;
+    if (route === 'tags') renderTags();
     if (moveFocus && $('callOverlay').open) endCall('Call dismissed.');
     document.querySelectorAll('.view').forEach(view => { view.hidden = view.id !== 'view-' + route; });
     if (route === 'parking' || route === 'home') renderParking(true);
@@ -1238,6 +1644,8 @@ summary { min-height: 28px; font-weight: 650 }
       renderFocusSettings();
       renderParking(document.activeElement !== $('parkingNote'));
     }
+    if (event.key === null || event.key === keys.checklists) renderChecklist();
+    if (event.key === null || event.key === keys.tags) renderTags();
     if (event.key === null || event.key === keys.focus || event.key === keys.settings) {
       focus = loadFocus();
       tickFocus(false);
@@ -1261,6 +1669,7 @@ summary { min-height: 28px; font-weight: 650 }
   setInterval(() => {
     tickFocus();
     tickCall();
+    if (meterDeadline) renderMeter();
   }, 250);
 
   renderAll();
